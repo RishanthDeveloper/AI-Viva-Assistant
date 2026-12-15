@@ -1,20 +1,27 @@
 package com.vivax.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "viva_questions")
 public class VivaQuestion {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
-    @ManyToOne
-    @JoinColumn(name = "viva_id")
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "viva_id", nullable = false)
     private Viva viva;
-    
-    @ManyToOne
-    @JoinColumn(name = "question_id")
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "question_id", nullable = false)
     private Question question;
+
+    @Column(name = "question_order", nullable = false)
+    private int questionOrder = 0;
 }

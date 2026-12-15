@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - VivaX</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-pending">
+    <div class="app-container">
+        <aside class="sidebar" id="app-sidebar"></aside>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left" id="topbar-left">
+                    <span class="topbar-user-name">My Profile</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="topbar-user-name" id="topbar-user-name"></span>
+                    <div class="profile-circle" id="profile-initial">U</div>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                <div class="page-header">
+                    <h1>Account Profile</h1>
+                    <span id="role-badge" class="badge badge-info"></span>
+                </div>
+
+                <div class="panel" style="max-width: 720px;">
+                    <div id="profile-alert" class="alert" hidden></div>
+
+                    <form id="profile-form" novalidate>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="email">Email</label>
+                                <input type="email" id="email" class="form-control" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="role">Role</label>
+                                <input type="text" id="role" class="form-control" readonly>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="fullName">Full Name *</label>
+                                <input type="text" id="fullName" class="form-control" required maxlength="150">
+                            </div>
+                            <div class="form-group">
+                                <label for="phone">Phone</label>
+                                <input type="tel" id="phone" class="form-control" maxlength="30">
+                            </div>
+                        </div>
+
+                        <div id="student-profile-fields" hidden>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="registerNumber">Register Number</label>
+                                    <input type="text" id="registerNumber" class="form-control" maxlength="100">
+                                </div>
+                                <div class="form-group">
+                                    <label for="year">Year</label>
+                                    <select id="year" class="form-control">
+                                        <option value="">Select year</option>
+                                        <option value="1">1st Year</option>
+                                        <option value="2">2nd Year</option>
+                                        <option value="3">3rd Year</option>
+                                        <option value="4">4th Year</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentDepartment">Department</label>
+                                <input type="text" id="studentDepartment" class="form-control" maxlength="150">
+                            </div>
+                        </div>
+
+                        <div id="teacher-profile-fields" hidden>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="teacherDepartment">Department</label>
+                                    <input type="text" id="teacherDepartment" class="form-control" maxlength="150">
+                                </div>
+                                <div class="form-group">
+                                    <label for="designation">Designation</label>
+                                    <input type="text" id="designation" class="form-control" maxlength="150">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="save-profile-btn" class="btn btn-primary">Save Changes</button>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="js/profile.js"></script>
+</body>
+</html>

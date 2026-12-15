@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Vivas - VivaX</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-pending">
+    <div class="app-container">
+        <aside class="sidebar" id="app-sidebar"></aside>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left" id="topbar-left">
+                    <span class="topbar-user-name">Viva Management</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="topbar-user-name" id="topbar-user-name"></span>
+                    <div class="profile-circle" id="profile-initial">T</div>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                <div class="page-header">
+                    <h1>My Vivas</h1>
+                    <button type="button" id="new-viva-btn" class="btn btn-primary">+ Create Viva</button>
+                </div>
+
+                <div id="vivas-alert" class="alert" hidden></div>
+
+                <div class="panel">
+                    <div id="vivas-container">
+                        <div class="loading-state">Loading vivas…</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="viva-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="viva-modal-title">Create Viva</h2>
+                <button type="button" id="close-viva-modal" class="btn btn-secondary btn-sm">✕</button>
+            </div>
+            <div id="viva-modal-alert" class="alert" hidden></div>
+
+            <form id="viva-form" novalidate>
+                <input type="hidden" id="v-id">
+
+                <div class="form-group">
+                    <label for="v-title">Title *</label>
+                    <input type="text" id="v-title" class="form-control" required maxlength="255">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="v-subject">Subject *</label>
+                        <select id="v-subject" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="v-difficulty">Difficulty *</label>
+                        <select id="v-difficulty" class="form-control">
+                            <option value="EASY">Easy</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="HARD">Hard</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="v-start">Start Time</label>
+                        <input type="datetime-local" id="v-start" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="v-end">End Time</label>
+                        <input type="datetime-local" id="v-end" class="form-control">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="v-duration">Duration (Minutes) *</label>
+                    <input type="number" id="v-duration" class="form-control" min="1" max="300" value="30" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="v-description">Description</label>
+                    <textarea id="v-description" class="form-control" maxlength="5000"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="v-instructions">Student Instructions</label>
+                    <textarea id="v-instructions" class="form-control" maxlength="5000"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Attach Questions (from your Question Bank)</label>
+                    <div id="questions-locked-note" class="alert alert-warning" hidden>
+                        This published viva already has student attempts. Attached questions cannot be modified.
+                    </div>
+                    <div id="v-questions-checklist" class="checklist-box"></div>
+                </div>
+
+                <div class="actions-row" style="justify-content: flex-end;">
+                    <button type="button" id="cancel-viva-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="save-viva-btn" class="btn btn-primary">Save Viva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../js/teacher-vivas.js"></script>
+</body>
+</html>

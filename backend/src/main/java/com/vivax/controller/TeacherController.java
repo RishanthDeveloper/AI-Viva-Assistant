@@ -1,79 +1,135 @@
 package com.vivax.controller;
 
-import com.vivax.dto.ApiResponse;
-import com.vivax.entity.User;
-import com.vivax.entity.Viva;
-import com.vivax.entity.VivaAttempt;
-import com.vivax.repository.UserRepository;
-import com.vivax.repository.VivaAttemptRepository;
-import com.vivax.repository.VivaRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.vivax.dto.*;
+import com.vivax.entity.Profile;
+import com.vivax.service.TeacherService;
+import com.vivax.service.VivaDomainHelper;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.*;
-import java.util.stream.Collectors;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/teacher")
 public class TeacherController {
 
-    @Autowired
-    private VivaRepository vivaRepository;
+    private final VivaDomainHelper domainHelper;
+    private final TeacherService teacherService;
 
-    @Autowired
-    private VivaAttemptRepository attemptRepository;
-
-    @Autowired
-    private UserRepository userRepository;
+    public TeacherController(VivaDomainHelper domainHelper, TeacherService teacherService) {
+        this.domainHelper = domainHelper;
+        this.teacherService = teacherService;
+    }
 
     @GetMapping("/dashboard")
     public ResponseEntity<ApiResponse> getDashboard(Authentication authentication) {
-        User teacher = userRepository.findByEmail(authentication.getName()).orElse(null);
-        if (teacher == null) {
-            return ResponseEntity.status(401).body(new ApiResponse(false, "User not found", null));
-        }
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Dashboard data fetched", teacherService.getDashboard(teacher)));
+    }
 
-        List<Viva> vivas = vivaRepository.findByTeacherId(teacher.getId());
-        long published = vivas.stream().filter(v -> "PUBLISHED".equals(v.getStatus())).count();
+    @GetMapping("/subjects")
+    public ResponseEntity<ApiResponse> getSubjects() {
+        return ResponseEntity.ok(new ApiResponse(true, "Subjects fetched", teacherService.getSubjects()));
+    }
 
-        List<VivaAttempt> submissions = new ArrayList<>();
-        for (Viva v : vivas) {
-            for (VivaAttempt a : attemptRepository.findByVivaId(v.getId())) {
-                if ("SUBMITTED".equals(a.getStatus()) || "AUTO_SUBMITTED".equals(a.getStatus())) {
-                    submissions.add(a);
-                }
-            }
-        }
+    @GetMapping("/questions")
+    public ResponseEntity<ApiResponse> getQuestions(Authentication authentication,
+                                                    @RequestParam(required = false) Long subjectId) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Questions fetched", teacherService.getQuestions(teacher, subjectId)));
+    }
 
-        double avgScore = submissions.stream().mapToDouble(VivaAttempt::getPercentage).average().orElse(0.0);
+    @PostMapping("/questions")
+    public ResponseEntity<ApiResponse> createQuestion(Authentication authentication,
+                                                      @Valid @RequestBody QuestionRequest request) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        QuestionResponse created = teacherService.createQuestion(teacher, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ApiResponse(true, "Question created", created));
+    }
 
-        List<Map<String, Object>> recent = submissions.stream()
-                .sorted(Comparator.comparing(VivaAttempt::getSubmittedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(10)
-                .map(a -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("id", a.getId());
-                    m.put("studentName", a.getStudent() != null ? a.getStudent().getName() : "Unknown");
-                    m.put("vivaTitle", a.getViva() != null ? a.getViva().getTitle() : "Untitled viva");
-                    m.put("submittedAt", a.getSubmittedAt());
-                    m.put("score", a.getScore());
-                    m.put("percentage", a.getPercentage());
-                    return m;
-                })
-                .collect(Collectors.toList());
+    @PutMapping("/questions/{id}")
+    public ResponseEntity<ApiResponse> updateQuestion(Authentication authentication,
+                                                      @PathVariable Long id,
+                                                      @Valid @RequestBody QuestionRequest request) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Question updated", teacherService.updateQuestion(teacher, id, request)));
+    }
 
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("totalVivas", vivas.size());
-        data.put("publishedVivas", published);
-        data.put("totalSubmissions", submissions.size());
-        data.put("avgScore", avgScore);
-        data.put("recentSubmissions", recent);
+    @DeleteMapping("/questions/{id}")
+    public ResponseEntity<ApiResponse> deleteQuestion(Authentication authentication, @PathVariable Long id) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        teacherService.deleteQuestion(teacher, id);
+        return ResponseEntity.ok(new ApiResponse(true, "Question deleted", null));
+    }
 
-        return ResponseEntity.ok(new ApiResponse(true, "Dashboard data fetched", data));
+    @GetMapping("/vivas")
+    public ResponseEntity<ApiResponse> getVivas(Authentication authentication) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Vivas fetched", teacherService.getVivas(teacher)));
+    }
+
+    @GetMapping("/vivas/{id}")
+    public ResponseEntity<ApiResponse> getVivaDetail(Authentication authentication, @PathVariable Long id) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Viva fetched", teacherService.getVivaDetail(teacher, id)));
+    }
+
+    @PostMapping("/vivas")
+    public ResponseEntity<ApiResponse> createViva(Authentication authentication,
+                                                  @Valid @RequestBody VivaRequest request) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ApiResponse(true, "Viva created", teacherService.createViva(teacher, request)));
+    }
+
+    @PutMapping("/vivas/{id}")
+    public ResponseEntity<ApiResponse> updateViva(Authentication authentication,
+                                                  @PathVariable Long id,
+                                                  @Valid @RequestBody VivaRequest request) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Viva updated", teacherService.updateViva(teacher, id, request)));
+    }
+
+    @PutMapping("/vivas/{id}/questions")
+    public ResponseEntity<ApiResponse> updateVivaQuestions(Authentication authentication,
+                                                           @PathVariable Long id,
+                                                           @Valid @RequestBody VivaQuestionsUpdateRequest request) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Viva questions updated",
+                teacherService.updateVivaQuestions(teacher, id, request)));
+    }
+
+    @PostMapping("/vivas/{id}/publish")
+    public ResponseEntity<ApiResponse> publishViva(Authentication authentication, @PathVariable Long id) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Viva published", teacherService.publishViva(teacher, id)));
+    }
+
+    @PostMapping("/vivas/{id}/cancel")
+    public ResponseEntity<ApiResponse> cancelViva(Authentication authentication, @PathVariable Long id) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Viva cancelled", teacherService.cancelViva(teacher, id)));
+    }
+
+    @GetMapping("/vivas/{id}/results")
+    public ResponseEntity<ApiResponse> getVivaResults(Authentication authentication, @PathVariable Long id) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Viva results fetched", teacherService.getVivaResults(teacher, id)));
+    }
+
+    @GetMapping("/attempts/{attemptId}")
+    public ResponseEntity<ApiResponse> getAttemptDetail(Authentication authentication, @PathVariable Long attemptId) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Attempt fetched", teacherService.getAttemptDetail(teacher, attemptId)));
+    }
+
+    @PutMapping("/attempts/{attemptId}/grade")
+    public ResponseEntity<ApiResponse> gradeAttempt(Authentication authentication,
+                                                    @PathVariable Long attemptId,
+                                                    @Valid @RequestBody GradeAttemptRequest request) {
+        Profile teacher = domainHelper.requireProfile(authentication);
+        return ResponseEntity.ok(new ApiResponse(true, "Attempt graded", teacherService.gradeAttempt(teacher, attemptId, request)));
     }
 }

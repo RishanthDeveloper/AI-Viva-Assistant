@@ -1,0 +1,291 @@
+package com.vivax;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vivax.entity.*;
+import com.vivax.repository.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class VivaXIntegrationTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private ProfileRepository profileRepository;
+    @Autowired private StudentRepository studentRepository;
+    @Autowired private TeacherRepository teacherRepository;
+    @Autowired private SubjectRepository subjectRepository;
+    @Autowired private QuestionRepository questionRepository;
+    @Autowired private VivaRepository vivaRepository;
+    @Autowired private VivaQuestionRepository vivaQuestionRepository;
+    @Autowired private VivaAttemptRepository attemptRepository;
+    @Autowired private StudentAnswerRepository answerRepository;
+
+    private UUID studentId;
+    private UUID otherStudentId;
+    private UUID teacherId;
+    private Subject subject;
+
+    @BeforeEach
+    void setUp() {
+        answerRepository.deleteAll();
+        attemptRepository.deleteAll();
+        vivaQuestionRepository.deleteAll();
+        vivaRepository.deleteAll();
+        questionRepository.deleteAll();
+        studentRepository.deleteAll();
+        teacherRepository.deleteAll();
+        profileRepository.deleteAll();
+        subjectRepository.deleteAll();
+
+        subject = new Subject();
+        subject.setName("Data Visualization");
+        subject.setCode("CBB1403");
+        subject = subjectRepository.save(subject);
+
+        studentId = UUID.randomUUID();
+        Profile s1 = new Profile();
+        s1.setId(studentId);
+        s1.setFullName("Alice Student");
+        s1.setEmail("alice@example.com");
+        s1.setRole(Role.STUDENT);
+        profileRepository.save(s1);
+        Student st1 = new Student();
+        st1.setProfile(s1);
+        st1.setRegisterNumber("REG001");
+        st1.setDepartment("CSE");
+        st1.setYear("3");
+        studentRepository.save(st1);
+
+        otherStudentId = UUID.randomUUID();
+        Profile s2 = new Profile();
+        s2.setId(otherStudentId);
+        s2.setFullName("Bob Student");
+        s2.setEmail("bob@example.com");
+        s2.setRole(Role.STUDENT);
+        profileRepository.save(s2);
+        Student st2 = new Student();
+        st2.setProfile(s2);
+        st2.setRegisterNumber("REG002");
+        studentRepository.save(st2);
+
+        teacherId = UUID.randomUUID();
+        Profile t1 = new Profile();
+        t1.setId(teacherId);
+        t1.setFullName("Prof. Clara");
+        t1.setEmail("clara@example.com");
+        t1.setRole(Role.TEACHER);
+        profileRepository.save(t1);
+        Teacher tr1 = new Teacher();
+        tr1.setProfile(t1);
+        tr1.setDepartment("CSE");
+        tr1.setDesignation("Assistant Professor");
+        teacherRepository.save(tr1);
+    }
+
+    private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor asStudent(UUID id) {
+        return jwt().jwt(j -> j.subject(id.toString())).authorities(new SimpleGrantedAuthority("ROLE_STUDENT"));
+    }
+
+    private SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor asTeacher(UUID id) {
+        return jwt().jwt(j -> j.subject(id.toString())).authorities(new SimpleGrantedAuthority("ROLE_TEACHER"));
+    }
+
+    @Test
+    void healthIsPublicAndUnauthenticatedProtectedRouteReturns401() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(get("/api/student/dashboard"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void roleGuardsBlockCrossRoleAccessWith403() throws Exception {
+        mockMvc.perform(get("/api/teacher/dashboard").with(asStudent(studentId)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+
+        mockMvc.perform(get("/api/student/dashboard").with(asTeacher(teacherId)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void validationErrorsReturn400WithFieldMessages() throws Exception {
+        String badQuestion = objectMapper.writeValueAsString(Map.of(
+                "questionText", "",
+                "subjectId", subject.getId(),
+                "questionType", "INVALID",
+                "difficulty", "MEDIUM",
+                "marks", 0
+        ));
+
+        mockMvc.perform(post("/api/teacher/questions")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(badQuestion))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data.questionText").exists())
+                .andExpect(jsonPath("$.data.questionType").exists())
+                .andExpect(jsonPath("$.data.marks").exists());
+    }
+
+    @Test
+    void vivaStartOutsideWindowReturns400() throws Exception {
+        Profile teacher = profileRepository.findById(teacherId).orElseThrow();
+        Question q = createMcqQuestion(teacher, "What is a bar chart?", "A");
+
+        Viva futureViva = new Viva();
+        futureViva.setTitle("Future Viva");
+        futureViva.setSubject(subject);
+        futureViva.setTeacher(teacher);
+        futureViva.setStatus("PUBLISHED");
+        futureViva.setDurationMinutes(30);
+        futureViva.setQuestionCount(1);
+        futureViva.setStartTime(Instant.now().plus(2, ChronoUnit.HOURS));
+        futureViva.setEndTime(Instant.now().plus(4, ChronoUnit.HOURS));
+        futureViva = vivaRepository.save(futureViva);
+
+        VivaQuestion vq = new VivaQuestion();
+        vq.setViva(futureViva);
+        vq.setQuestion(q);
+        vq.setQuestionOrder(1);
+        vivaQuestionRepository.save(vq);
+
+        mockMvc.perform(post("/api/student/vivas/" + futureViva.getId() + "/start")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void endToEndMcqGradingAndAttemptOwnershipEnforcement() throws Exception {
+        Profile teacher = profileRepository.findById(teacherId).orElseThrow();
+        Question q1 = createMcqQuestion(teacher, "Which chart shows parts of a whole?", "B");
+        Question q2 = createMcqQuestion(teacher, "Which library is for Python plotting?", "A");
+
+        Viva viva = new Viva();
+        viva.setTitle("DV Midterm Viva");
+        viva.setSubject(subject);
+        viva.setTeacher(teacher);
+        viva.setStatus("PUBLISHED");
+        viva.setDurationMinutes(20);
+        viva.setQuestionCount(2);
+        viva.setStartTime(Instant.now().minus(1, ChronoUnit.HOURS));
+        viva.setEndTime(Instant.now().plus(2, ChronoUnit.HOURS));
+        viva = vivaRepository.save(viva);
+
+        VivaQuestion vq1 = new VivaQuestion();
+        vq1.setViva(viva);
+        vq1.setQuestion(q1);
+        vq1.setQuestionOrder(1);
+        VivaQuestion vq2 = new VivaQuestion();
+        vq2.setViva(viva);
+        vq2.setQuestion(q2);
+        vq2.setQuestionOrder(2);
+        vivaQuestionRepository.saveAll(List.of(vq1, vq2));
+
+        // 1. Student starts viva: correctAnswer must NOT be exposed
+        MvcResult startResult = mockMvc.perform(post("/api/student/vivas/" + viva.getId() + "/start")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.attemptId").isNumber())
+                .andExpect(jsonPath("$.data.questions[0].correctAnswer").doesNotExist())
+                .andReturn();
+
+        JsonNode startJson = objectMapper.readTree(startResult.getResponse().getContentAsString());
+        long attemptId = startJson.path("data").path("attemptId").asLong();
+
+        // 2. Another student CANNOT save answers or read this attempt -> 403
+        String answerPayload = objectMapper.writeValueAsString(Map.of(
+                "answers", List.of(
+                        Map.of("questionId", q1.getId(), "selectedOption", "B"),
+                        Map.of("questionId", q2.getId(), "selectedOption", "C")
+                )
+        ));
+
+        mockMvc.perform(put("/api/student/attempts/" + attemptId + "/answers")
+                        .with(asStudent(otherStudentId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(answerPayload))
+                .andExpect(status().isForbidden());
+
+        // 3. Owner student saves answers (1 right, 1 wrong -> 2/4 marks = 50%)
+        mockMvc.perform(put("/api/student/attempts/" + attemptId + "/answers")
+                        .with(asStudent(studentId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(answerPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.savedCount").value(2));
+
+        // 4. Owner student submits -> MCQ graded server-side
+        MvcResult submitResult = mockMvc.perform(post("/api/student/attempts/" + attemptId + "/submit")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.data.score").value(2.0))
+                .andExpect(jsonPath("$.data.totalMarks").value(4.0))
+                .andExpect(jsonPath("$.data.percentage").value(50.0))
+                .andReturn();
+
+        JsonNode submitJson = objectMapper.readTree(submitResult.getResponse().getContentAsString());
+        assertThat(submitJson.path("data").path("items").get(0).path("correctAnswer").asText()).isEqualTo("B");
+
+        // 5. Other student cannot read owner's result -> 403
+        mockMvc.perform(get("/api/student/results/" + attemptId)
+                        .with(asStudent(otherStudentId)))
+                .andExpect(status().isForbidden());
+
+        // 6. Teacher cannot edit questions of published viva that has attempts -> 409
+        String updateQuestionsBody = objectMapper.writeValueAsString(Map.of(
+                "questionIds", List.of(q1.getId())
+        ));
+        mockMvc.perform(put("/api/teacher/vivas/" + viva.getId() + "/questions")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateQuestionsBody))
+                .andExpect(status().isConflict());
+    }
+
+    private Question createMcqQuestion(Profile teacher, String text, String correctOption) {
+        Question q = new Question();
+        q.setQuestionText(text);
+        q.setSubject(subject);
+        q.setCreatedBy(teacher);
+        q.setQuestionType("MULTIPLE_CHOICE");
+        q.setDifficulty("MEDIUM");
+        q.setMarks(2);
+        q.setOptionA("Option A");
+        q.setOptionB("Option B");
+        q.setOptionC("Option C");
+        q.setOptionD("Option D");
+        q.setCorrectAnswer(correctOption);
+        q.setExplanation("Because " + correctOption);
+        return questionRepository.save(q);
+    }
+}

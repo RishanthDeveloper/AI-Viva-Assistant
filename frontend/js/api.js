@@ -1,28 +1,32 @@
-// ---------------------------------------------------------------
-// API configuration
-// Local development  -> backend on http://localhost:8080
-// GitHub Pages / any other host -> your deployed backend (Render)
-// After deploying, set PROD_API_URL to your backend URL + "/api".
-// ---------------------------------------------------------------
-const LOCAL_API_URL = 'http://localhost:8080/api';
-const PROD_API_URL = 'https://vivax-backend.onrender.com/api';
-const API_BASE_URL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-    ? LOCAL_API_URL
-    : PROD_API_URL;
+import { API_BASE_URL, supabase } from './supabase.js';
+
+export { API_BASE_URL };
 
 // Free hosts sleep when idle; the first request can take ~60s to wake the server.
 const API_TIMEOUT_MS = 90000;
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
     }[ch]));
 }
 
-async function apiRequest(endpoint, method = 'GET', body = null) {
-    const token = localStorage.getItem('token');
+function loginUrl() {
+    return new URL('../login.html', import.meta.url).href;
+}
+
+export async function apiRequest(endpoint, method = 'GET', body = null) {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token || null;
+
     const headers = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -31,30 +35,50 @@ async function apiRequest(endpoint, method = 'GET', body = null) {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, {
             method,
             headers,
-            body: body ? JSON.stringify(body) : undefined,
+            body: body !== null ? JSON.stringify(body) : undefined,
             signal: controller.signal
         });
 
         let data = null;
-        try { data = await response.json(); } catch (_) { /* non-JSON body */ }
-
-        // Expired / invalid token on a protected call -> back to login
-        if ((response.status === 401 || response.status === 403) && token && !endpoint.startsWith('/auth/')) {
-            logout();
-            return { success: false, message: 'Session expired. Please log in again.' };
+        try {
+            data = await response.json();
+        } catch (_) {
+            /* non-JSON body */
         }
 
-        if (!data) return { success: false, message: `Server error (HTTP ${response.status}).` };
+        if (response.status === 401) {
+            await supabase.auth.signOut();
+            window.location.href = loginUrl();
+            return { success: false, message: 'Session expired. Please log in again.', data: null };
+        }
+
+        if (!data) {
+            return { success: false, message: `Server error (HTTP ${response.status}).`, data: null };
+        }
         return data;
     } catch (err) {
         console.error(err);
         if (err.name === 'AbortError') {
-            return { success: false, message: 'The server took too long to respond. Please try again.' };
+            return { success: false, message: 'The server took too long to respond. Please try again.', data: null };
         }
         return {
             success: false,
-            message: `Cannot reach the server at ${API_BASE_URL}. Check that the backend is deployed and running.`
+            message: `Cannot reach the server at ${API_BASE_URL}. Check that the backend is deployed and running.`,
+            data: null
         };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+export async function checkBackendHealth() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    try {
+        const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal });
+        return { ok: res.ok, status: res.status };
+    } catch (err) {
+        return { ok: false, status: 0, error: err };
     } finally {
         clearTimeout(timer);
     }

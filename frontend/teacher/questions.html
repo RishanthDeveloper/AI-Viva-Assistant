@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Bank - VivaX</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-pending">
+    <div class="app-container">
+        <aside class="sidebar" id="app-sidebar"></aside>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left" id="topbar-left">
+                    <span class="topbar-user-name">Question Bank</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="topbar-user-name" id="topbar-user-name"></span>
+                    <div class="profile-circle" id="profile-initial">T</div>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                <div class="page-header">
+                    <h1>Question Bank</h1>
+                    <button type="button" id="new-question-btn" class="btn btn-primary">+ New Question</button>
+                </div>
+
+                <div id="questions-alert" class="alert" hidden></div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="form-group" style="margin-bottom: 0; min-width: 240px;">
+                            <label for="filter-subject">Filter by Subject</label>
+                            <select id="filter-subject" class="form-control">
+                                <option value="">All Subjects</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="questions-container">
+                        <div class="loading-state">Loading questions…</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="question-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="question-modal-title">New Question</h2>
+                <button type="button" id="close-question-modal" class="btn btn-secondary btn-sm">✕</button>
+            </div>
+            <div id="modal-alert" class="alert" hidden></div>
+
+            <form id="question-form" novalidate>
+                <input type="hidden" id="q-id">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="q-subject">Subject *</label>
+                        <select id="q-subject" class="form-control" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="q-type">Type *</label>
+                        <select id="q-type" class="form-control">
+                            <option value="MULTIPLE_CHOICE">Multiple Choice (MCQ)</option>
+                            <option value="TEXT">Written / Viva Text</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="q-difficulty">Difficulty *</label>
+                        <select id="q-difficulty" class="form-control">
+                            <option value="EASY">Easy</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="HARD">Hard</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="q-marks">Marks *</label>
+                        <input type="number" id="q-marks" class="form-control" min="1" max="100" value="1" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="q-text">Question Text *</label>
+                    <textarea id="q-text" class="form-control" required maxlength="5000"></textarea>
+                </div>
+
+                <div id="mcq-options-group">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="q-opt-a">Option A *</label>
+                            <input type="text" id="q-opt-a" class="form-control" maxlength="500">
+                        </div>
+                        <div class="form-group">
+                            <label for="q-opt-b">Option B *</label>
+                            <input type="text" id="q-opt-b" class="form-control" maxlength="500">
+                        </div>
+                        <div class="form-group">
+                            <label for="q-opt-c">Option C</label>
+                            <input type="text" id="q-opt-c" class="form-control" maxlength="500">
+                        </div>
+                        <div class="form-group">
+                            <label for="q-opt-d">Option D</label>
+                            <input type="text" id="q-opt-d" class="form-control" maxlength="500">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="q-correct-mcq">Correct Option *</label>
+                        <select id="q-correct-mcq" class="form-control">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="text-answer-group" hidden>
+                    <div class="form-group">
+                        <label for="q-correct-text">Reference Answer (Optional)</label>
+                        <input type="text" id="q-correct-text" class="form-control" maxlength="500">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="q-explanation">Explanation (Shown after submission)</label>
+                    <textarea id="q-explanation" class="form-control" maxlength="5000"></textarea>
+                </div>
+
+                <div class="actions-row" style="justify-content: flex-end;">
+                    <button type="button" id="cancel-question-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="save-question-btn" class="btn btn-primary">Save Question</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../js/teacher-questions.js"></script>
+</body>
+</html>

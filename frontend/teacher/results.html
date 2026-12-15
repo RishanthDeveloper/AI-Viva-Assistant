@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viva Reports &amp; Grading - VivaX</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-pending">
+    <div class="app-container">
+        <aside class="sidebar" id="app-sidebar"></aside>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left" id="topbar-left">
+                    <span class="topbar-user-name">Reports &amp; Grading</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="topbar-user-name" id="topbar-user-name"></span>
+                    <div class="profile-circle" id="profile-initial">T</div>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                <div class="page-header">
+                    <h1>Viva Results &amp; Grading</h1>
+                </div>
+
+                <div id="results-alert" class="alert" hidden></div>
+
+                <div class="panel">
+                    <div class="form-group" style="max-width: 420px; margin-bottom: 16px;">
+                        <label for="viva-select">Select Viva</label>
+                        <select id="viva-select" class="form-control"></select>
+                    </div>
+
+                    <div id="attempts-container">
+                        <div class="loading-state">Loading vivas…</div>
+                    </div>
+                </div>
+
+                <div id="grading-panel" class="panel" hidden></div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="../js/teacher-results.js"></script>
+</body>
+</html>

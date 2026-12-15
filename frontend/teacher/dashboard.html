@@ -6,37 +6,27 @@
     <title>Teacher Dashboard - VivaX</title>
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body class="auth-pending">
     <div class="app-container">
-        <!-- Sidebar -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                🎯 TESTHUB
-            </div>
-            <div class="sidebar-nav">
-                <a href="dashboard.html" class="nav-item active">📊 Dashboard</a>
-                <a href="#" class="nav-item">📋 My Vivas</a>
-                <a href="#" class="nav-item">📈 Reports</a>
-                <a href="#" class="nav-item">👤 Profile</a>
-                <a href="#" class="nav-item" onclick="logout(); return false;">🚪 Logout</a>
-            </div>
-        </div>
-        
-        <!-- Main Content -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
         <div class="main-content">
-            <div class="topbar">
-                <div class="topbar-left"></div>
-                <div class="topbar-right">
-                    <div class="profile-circle" id="profile-initial">P</div>
+            <header class="topbar">
+                <div class="topbar-left" id="topbar-left">
+                    <span class="topbar-user-name">Teacher Portal</span>
                 </div>
-            </div>
-            
-            <div class="dashboard-content">
+                <div class="topbar-right">
+                    <span class="topbar-user-name" id="topbar-user-name"></span>
+                    <div class="profile-circle" id="profile-initial">T</div>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
                 <div class="welcome-banner">
                     <h1>Welcome back, <span id="user-name-banner">Teacher</span>! 👋</h1>
-                    <p>Here is an overview of your vivas.</p>
+                    <p>Here is an overview of your vivas and student submissions.</p>
                 </div>
-                
+
                 <div class="stats-grid">
                     <div class="stat-card card-purple">
                         <h2 id="total-vivas">0</h2>
@@ -55,19 +45,23 @@
                         <p>AVG SCORE</p>
                     </div>
                 </div>
-                
+
                 <div class="recent-tests">
-                    <h3>Recent Submissions</h3>
+                    <div class="panel-header">
+                        <h3>Recent Submissions</h3>
+                        <div class="actions-row">
+                            <a href="questions.html" class="btn btn-outline btn-sm">Question Bank</a>
+                            <a href="vivas.html" class="btn btn-primary btn-sm">Manage Vivas</a>
+                        </div>
+                    </div>
                     <div class="test-list" id="recent-submissions-container">
-                        Loading...
+                        <div class="loading-state">Loading submissions…</div>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     </div>
-    
-    <script src="../js/api.js"></script>
-    <script src="../js/auth.js"></script>
-    <script src="../js/teacher.js"></script>
+
+    <script type="module" src="../js/teacher.js"></script>
 </body>
 </html>
