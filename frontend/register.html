@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VivaX - Create Account</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+    <form class="auth-card" id="register-form" style="max-width: 540px;" novalidate>
+        <div class="auth-brand">
+            <a href="index.html">🎯 VivaX</a>
+            <p>Create your student or teacher account</p>
+        </div>
+
+        <div class="role-toggle" role="tablist" aria-label="Account role">
+            <button type="button" id="role-student-btn" class="active" data-role="STUDENT">Student</button>
+            <button type="button" id="role-teacher-btn" data-role="TEACHER">Teacher</button>
+        </div>
+
+        <div id="status" class="alert" hidden></div>
+
+        <div class="form-group">
+            <label for="fullName">Full Name *</label>
+            <input type="text" id="fullName" class="form-control" placeholder="e.g. Rishanth P" required maxlength="150">
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" class="form-control" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone</label>
+                <input type="tel" id="phone" class="form-control" placeholder="Optional" maxlength="30">
+            </div>
+        </div>
+
+        <div id="student-fields">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="registerNumber">Register Number *</label>
+                    <input type="text" id="registerNumber" class="form-control" placeholder="e.g. 22CS001" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="year">Year *</label>
+                    <select id="year" class="form-control">
+                        <option value="">Select year</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="studentDepartment">Department *</label>
+                <input type="text" id="studentDepartment" class="form-control" placeholder="e.g. Computer Science" maxlength="150">
+            </div>
+        </div>
+
+        <div id="teacher-fields" hidden>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="teacherDepartment">Department *</label>
+                    <input type="text" id="teacherDepartment" class="form-control" placeholder="e.g. Computer Science" maxlength="150">
+                </div>
+                <div class="form-group">
+                    <label for="designation">Designation *</label>
+                    <input type="text" id="designation" class="form-control" placeholder="e.g. Assistant Professor" maxlength="150">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="inviteCode">Teacher Invite Code *</label>
+                <input type="password" id="inviteCode" class="form-control" placeholder="Enter teacher invite code" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="password">Password *</label>
+                <input type="password" id="password" class="form-control" placeholder="Min 8 chars, letter + number" autocomplete="new-password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password *</label>
+                <input type="password" id="confirmPassword" class="form-control" placeholder="Re-enter password" autocomplete="new-password" required>
+            </div>
+        </div>
+
+        <button type="submit" id="register-btn" class="btn btn-primary" style="width: 100%;">Create Account</button>
+
+        <div class="auth-links">
+            <span>Already have an account?</span>
+            <a href="login.html">Back to Login</a>
+        </div>
+    </form>
+
+    <script type="module" src="js/register.js"></script>
+</body>
+</html>

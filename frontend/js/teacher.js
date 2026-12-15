@@ -1,28 +1,32 @@
+import { apiRequest, escapeHtml } from './api.js';
+import { requireRole } from './auth.js';
+import { formatDateTime, initAppShell } from './ui.js';
+
 document.addEventListener('DOMContentLoaded', async () => {
-    const user = checkAuth('TEACHER');
-    if (!user) return;
+    const profile = await requireRole('TEACHER');
+    if (!profile) return;
+
+    initAppShell('TEACHER', 'dashboard', profile);
 
     const nameEl = document.getElementById('user-name-banner');
-    if (nameEl) nameEl.textContent = user.name || 'Teacher';
-    const avatar = document.getElementById('profile-initial');
-    if (avatar) avatar.textContent = (user.name || 'T').charAt(0).toUpperCase();
+    if (nameEl) nameEl.textContent = profile.fullName || 'Teacher';
 
     const container = document.getElementById('recent-submissions-container');
     const data = await apiRequest('/teacher/dashboard');
 
-    if (!data.success) {
-        container.innerHTML = `<p style="color:#991B1B">${escapeHtml(data.message)}</p>`;
+    if (!data.success || !data.data) {
+        container.innerHTML = `<div class="alert alert-error">${escapeHtml(data.message || 'Failed to load dashboard')}</div>`;
         return;
     }
 
     const d = data.data;
-    document.getElementById('total-vivas').textContent = d.totalVivas;
-    document.getElementById('published-vivas').textContent = d.publishedVivas;
-    document.getElementById('total-submissions').textContent = d.totalSubmissions;
-    document.getElementById('avg-score').textContent = Number(d.avgScore).toFixed(2) + '%';
+    document.getElementById('total-vivas').textContent = d.totalVivas ?? 0;
+    document.getElementById('published-vivas').textContent = d.publishedVivas ?? 0;
+    document.getElementById('total-submissions').textContent = d.totalSubmissions ?? 0;
+    document.getElementById('avg-score').textContent = Number(d.avgScore || 0).toFixed(2) + '%';
 
-    if (!d.recentSubmissions.length) {
-        container.innerHTML = '<p style="color:#6B7280">No submissions yet.</p>';
+    if (!d.recentSubmissions || !d.recentSubmissions.length) {
+        container.innerHTML = '<div class="empty-state">No student submissions yet.</div>';
         return;
     }
 
@@ -30,9 +34,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="test-item">
             <div class="test-info">
                 <h4>👤 ${escapeHtml(s.studentName)} — ${escapeHtml(s.vivaTitle)}</h4>
-                <p>📅 ${s.submittedAt ? new Date(s.submittedAt).toLocaleString() : '-'} ⭐ ${escapeHtml(s.score)} (${escapeHtml(s.percentage)}%)</p>
+                <p>📅 ${escapeHtml(formatDateTime(s.submittedAt))} · Score: ${escapeHtml(s.score)} (${escapeHtml(s.percentage)}%)</p>
             </div>
-            <div class="test-status">✔ Submitted</div>
+            <div class="actions-row">
+                <span class="test-status">✔ ${escapeHtml(s.status || 'Submitted')}</span>
+                <a href="results.html?vivaId=${encodeURIComponent(s.vivaId)}&attemptId=${encodeURIComponent(s.id)}" class="btn btn-outline btn-sm">Grade / View</a>
+            </div>
         </div>
     `).join('');
 });

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Viva - VivaX</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="auth-pending">
+    <div class="app-container">
+        <aside class="sidebar" id="app-sidebar"></aside>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left" id="topbar-left">
+                    <span class="topbar-user-name">Viva Examination</span>
+                </div>
+                <div class="topbar-right">
+                    <span class="topbar-user-name" id="topbar-user-name"></span>
+                    <div class="profile-circle" id="profile-initial">S</div>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                <div id="exam-alert" class="alert" hidden></div>
+
+                <div id="exam-loading" class="panel">
+                    <div class="loading-state">Starting viva session…</div>
+                </div>
+
+                <div id="exam-shell" hidden>
+                    <div class="exam-header">
+                        <div>
+                            <h2 id="viva-title">Viva</h2>
+                            <p id="viva-meta" class="form-hint"></p>
+                        </div>
+                        <div class="actions-row" style="align-items: center;">
+                            <span id="autosave-status" class="form-hint"></span>
+                            <div id="timer-pill" class="timer-pill">--:--</div>
+                            <button type="button" id="submit-viva-btn" class="btn btn-success">Submit Viva</button>
+                        </div>
+                    </div>
+
+                    <div id="instructions-box" class="alert alert-info" hidden></div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div class="question-nav" id="question-nav"></div>
+                            <button type="button" id="toggle-view-btn" class="btn btn-secondary btn-sm">Show All Questions</button>
+                        </div>
+
+                        <div id="questions-stage"></div>
+
+                        <div id="single-nav-controls" class="actions-row" style="justify-content: space-between; margin-top: 20px;">
+                            <button type="button" id="prev-q-btn" class="btn btn-secondary">← Previous</button>
+                            <button type="button" id="next-q-btn" class="btn btn-primary">Next →</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="confirm-submit-modal">
+        <div class="modal-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>Confirm Submission</h3>
+                <button type="button" id="close-submit-modal" class="btn btn-secondary btn-sm">✕</button>
+            </div>
+            <p id="confirm-summary" style="margin-bottom: 20px;"></p>
+            <div class="actions-row" style="justify-content: flex-end;">
+                <button type="button" id="cancel-submit-btn" class="btn btn-secondary">Review Answers</button>
+                <button type="button" id="confirm-submit-btn" class="btn btn-success">Submit Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../js/student-viva.js"></script>
+</body>
+</html>
