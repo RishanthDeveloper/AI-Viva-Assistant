@@ -10,7 +10,7 @@
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
 
-# Package Files #
+# Package Files
 *.jar
 *.war
 *.nar
@@ -19,13 +19,19 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# JVM crash logs
 hs_err_pid*
 replay_pid*
 
 # Environments
-.env
-.env.local
+.env*
+!.env.example
+
+# Frontend build & generated config
+frontend/dist/
+frontend/js/config.js
+node_modules/
+.vercel/
 
 # IDEs
 .idea/
@@ -44,5 +50,5 @@ buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
 
-# Mac
+# OS
 .DS_Store
