@@ -1,9 +1,16 @@
-import { API_BASE_URL, supabase } from './supabase.js';
+import {
+    API_BASE_URL,
+    supabase,
+    getStoredToken,
+    saveStoredToken,
+    clearStoredToken
+} from './supabase.js';
 
 export { API_BASE_URL };
 
 // Free hosts sleep when idle; the first request can take ~60s to wake the server.
 const API_TIMEOUT_MS = 90000;
+const HEALTH_TIMEOUT_MS = 65000;
 
 export function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -15,15 +22,38 @@ export function escapeHtml(value) {
     }[ch]));
 }
 
-function loginUrl() {
-    return new URL('../login.html', import.meta.url).href;
+function loginUrl(reason = '') {
+    const url = new URL('../login.html', import.meta.url);
+    if (reason) {
+        url.searchParams.set('reason', reason);
+    }
+    return url.href;
 }
 
-export async function apiRequest(endpoint, method = 'GET', body = null) {
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token || null;
+function isOnLoginPage() {
+    return /\/login\.html$/i.test(window.location.pathname);
+}
 
-    const headers = { 'Content-Type': 'application/json' };
+async function resolveAccessToken() {
+    if (supabase) {
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.access_token) {
+                saveStoredToken(session.access_token);
+                return session.access_token;
+            }
+        } catch (err) {
+            console.warn('Could not read Supabase session:', err);
+        }
+    }
+    return getStoredToken();
+}
+
+export async function apiRequest(endpoint, method = 'GET', body = null, options = {}) {
+    const { redirectOn401 = true } = options;
+    const token = await resolveAccessToken();
+
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
     if (token) {
         headers['Authorization'] = `Bearer ${token}`;
     }
@@ -47,23 +77,65 @@ export async function apiRequest(endpoint, method = 'GET', body = null) {
         }
 
         if (response.status === 401) {
-            await supabase.auth.signOut();
-            window.location.href = loginUrl();
-            return { success: false, message: 'Session expired. Please log in again.', data: null };
+            clearStoredToken();
+            if (supabase) {
+                await supabase.auth.signOut().catch(() => {});
+            }
+            if (redirectOn401 && !isOnLoginPage()) {
+                window.location.href = loginUrl('session_expired');
+            }
+            return {
+                success: false,
+                status: 401,
+                errorType: 'unauthorized',
+                message: data?.message || 'Session expired. Please log in again.',
+                data: null
+            };
+        }
+
+        if (response.status === 403) {
+            return {
+                success: false,
+                status: 403,
+                errorType: 'forbidden',
+                message: data?.message || 'Access denied.',
+                data: null
+            };
         }
 
         if (!data) {
-            return { success: false, message: `Server error (HTTP ${response.status}).`, data: null };
+            return {
+                success: false,
+                status: response.status,
+                errorType: 'http',
+                message: `Server error (HTTP ${response.status}).`,
+                data: null
+            };
+        }
+
+        if (typeof data.status === 'undefined') {
+            data.status = response.status;
+        }
+        if (!data.success && !data.errorType) {
+            data.errorType = response.status >= 500 ? 'server' : 'http';
         }
         return data;
     } catch (err) {
-        console.error(err);
+        console.error(`API request failed (${method} ${endpoint}):`, err);
         if (err.name === 'AbortError') {
-            return { success: false, message: 'The server took too long to respond. Please try again.', data: null };
+            return {
+                success: false,
+                status: 0,
+                errorType: 'timeout',
+                message: 'The backend server took too long to respond (it may be waking up). Please try again.',
+                data: null
+            };
         }
         return {
             success: false,
-            message: `Cannot reach the server at ${API_BASE_URL}. Check that the backend is deployed and running.`,
+            status: 0,
+            errorType: 'network',
+            message: `Cannot reach the backend server at ${API_BASE_URL}. Ensure the server is running and CORS allows this site.`,
             data: null
         };
     } finally {
@@ -73,12 +145,16 @@ export async function apiRequest(endpoint, method = 'GET', body = null) {
 
 export async function checkBackendHealth() {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
     try {
-        const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal });
+        const res = await fetch(`${API_BASE_URL}/health`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            signal: controller.signal
+        });
         return { ok: res.ok, status: res.status };
     } catch (err) {
-        return { ok: false, status: 0, error: err };
+        return { ok: false, status: 0, error: err, errorType: err.name === 'AbortError' ? 'timeout' : 'network' };
     } finally {
         clearTimeout(timer);
     }

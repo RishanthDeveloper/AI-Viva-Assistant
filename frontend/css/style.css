@@ -65,6 +65,31 @@ body.auth-pending {
     cursor: not-allowed;
 }
 
+.btn-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    animation: vivax-spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes vivax-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.auth-error-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--bg-color);
+}
+
 .btn-primary {
     background-color: var(--primary);
     color: #FFFFFF;

@@ -42,10 +42,10 @@ public class SecurityConfig {
     @Value("${supabase.url}")
     private String supabaseUrl;
 
-    @Value("${cors.allowed-origins:}")
+    @Value("${cors.allowed-origins:https://rishanthdeveloper.github.io}")
     private String allowedOrigins;
 
-    @Value("${cors.allowed-origin-patterns:}")
+    @Value("${cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
     private String allowedOriginPatterns;
 
     public SecurityConfig(SupabaseJwtAuthenticationConverter jwtAuthenticationConverter) {
@@ -99,7 +99,8 @@ public class SecurityConfig {
             config.setAllowedOriginPatterns(patterns);
         }
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"));
+        config.setExposedHeaders(List.of("Authorization"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);
 
@@ -127,7 +128,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/", "/api/health").permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/health", "/api/health").permitAll()
                 .requestMatchers("/api/student/**").hasRole("STUDENT")
                 .requestMatchers("/api/teacher/**").hasRole("TEACHER")
                 .anyRequest().authenticated())

@@ -1,4 +1,4 @@
-import { supabase } from './supabase.js';
+import { supabase, isSupabaseConfigured } from './supabase.js';
 import { goTo, updatePassword } from './auth.js';
 import { showInlineAlert, clearInlineAlert } from './ui.js';
 
@@ -14,27 +14,31 @@ function enableForm() {
     clearInlineAlert(statusEl);
 }
 
-supabase.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') {
-        enableForm();
-    }
-});
+if (!isSupabaseConfigured() || !supabase) {
+    showInlineAlert(statusEl, 'error', 'Supabase is not configured yet. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in frontend/config.js.');
+} else {
+    supabase.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') {
+            enableForm();
+        }
+    });
 
-(async function checkInitialSession() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) {
-        enableForm();
-    } else {
-        setTimeout(async () => {
-            const { data: { session: retrySession } } = await supabase.auth.getSession();
-            if (retrySession) {
-                enableForm();
-            } else if (!recoveryReady) {
-                showInlineAlert(statusEl, 'error', 'Invalid or expired reset link. Please request a new password reset.');
-            }
-        }, 1200);
-    }
-})();
+    (async function checkInitialSession() {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+            enableForm();
+        } else {
+            setTimeout(async () => {
+                const { data: { session: retrySession } } = await supabase.auth.getSession();
+                if (retrySession) {
+                    enableForm();
+                } else if (!recoveryReady) {
+                    showInlineAlert(statusEl, 'error', 'Invalid or expired reset link. Please request a new password reset.');
+                }
+            }, 1200);
+        }
+    })();
+}
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();

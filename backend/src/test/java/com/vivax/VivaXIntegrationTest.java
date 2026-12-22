@@ -114,9 +114,27 @@ class VivaXIntegrationTest {
 
     @Test
     void healthIsPublicAndUnauthenticatedProtectedRouteReturns401() throws Exception {
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(options("/api/me")
+                        .header("Origin", "https://rishanthdeveloper.github.io")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://rishanthdeveloper.github.io"));
+
+        mockMvc.perform(options("/api/me")
+                        .header("Origin", "http://localhost:5500")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5500"));
 
         mockMvc.perform(get("/api/student/dashboard"))
                 .andExpect(status().isUnauthorized())

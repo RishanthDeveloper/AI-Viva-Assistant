@@ -1,11 +1,23 @@
-import { supabase } from './supabase.js';
+import {
+    supabase,
+    API_BASE_URL,
+    isSupabaseConfigured,
+    saveStoredToken,
+    clearStoredToken
+} from './supabase.js';
 import { apiRequest } from './api.js';
 
 const FRONTEND_ROOT = new URL('../', import.meta.url).href;
 let authListenerBound = false;
+let suppressSignedOutRedirect = false;
+
+export function frontendUrl(relativePath) {
+    const clean = String(relativePath || '').replace(/^\/+/, '');
+    return new URL(clean, FRONTEND_ROOT).href;
+}
 
 export function goTo(path) {
-    window.location.href = FRONTEND_ROOT + path;
+    window.location.href = frontendUrl(path);
 }
 
 export function dashboardPathFor(role) {
@@ -14,18 +26,44 @@ export function dashboardPathFor(role) {
     return null;
 }
 
+async function silentSignOut() {
+    suppressSignedOutRedirect = true;
+    clearStoredToken();
+    try {
+        if (supabase) {
+            await supabase.auth.signOut();
+        }
+    } catch (_) {
+        /* ignore sign-out errors */
+    } finally {
+        suppressSignedOutRedirect = false;
+    }
+}
+
 function bindAuthStateListener() {
-    if (authListenerBound) return;
+    if (authListenerBound || !supabase) return;
     authListenerBound = true;
-    supabase.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') {
-            goTo('login.html');
+    supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'TOKEN_REFRESHED' && session?.access_token) {
+            saveStoredToken(session.access_token);
+        } else if (event === 'SIGNED_OUT') {
+            clearStoredToken();
+            if (!suppressSignedOutRedirect) {
+                goTo('login.html?reason=session_expired');
+            }
         }
     });
 }
 
+function unconfiguredMessage() {
+    return 'Supabase is not configured yet. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in frontend/config.js.';
+}
+
 function mapSignUpError(error, role) {
     const raw = (error?.message || '').toLowerCase();
+    if (raw.includes('failed to fetch') || raw.includes('networkerror') || raw.includes('fetch')) {
+        return 'Cannot reach the authentication service (Supabase). Check your internet connection and SUPABASE_URL in frontend/config.js.';
+    }
     if (raw.includes('invalid_teacher_invite_code')) {
         return 'Invalid teacher invite code';
     }
@@ -41,7 +79,28 @@ function mapSignUpError(error, role) {
     return error?.message || 'Registration failed. Please try again.';
 }
 
+function mapSignInError(error) {
+    const raw = (error?.message || '').toLowerCase();
+    if (raw.includes('email not confirmed')) {
+        return 'Please confirm your email address before logging in. Check your inbox (and spam folder).';
+    }
+    if (raw.includes('invalid login credentials') || raw.includes('invalid_credentials')) {
+        return 'Incorrect email or password. Please try again.';
+    }
+    if (raw.includes('too many requests') || raw.includes('rate limit')) {
+        return 'Too many login attempts. Please wait a moment and try again.';
+    }
+    if (raw.includes('failed to fetch') || raw.includes('networkerror') || raw.includes('load failed')) {
+        return 'Cannot reach the authentication server (Supabase). Check your internet connection and SUPABASE_URL in frontend/config.js.';
+    }
+    return error?.message || 'Sign in failed. Please try again.';
+}
+
 export async function signUp(payload) {
+    if (!isSupabaseConfigured() || !supabase) {
+        return { success: false, message: unconfiguredMessage() };
+    }
+
     const role = payload.role === 'TEACHER' ? 'TEACHER' : 'STUDENT';
     const metadata = {
         full_name: payload.fullName.trim(),
@@ -62,7 +121,7 @@ export async function signUp(payload) {
         email: payload.email.trim(),
         password: payload.password,
         options: {
-            emailRedirectTo: `${window.location.origin}/login`,
+            emailRedirectTo: frontendUrl('login.html'),
             data: metadata
         }
     });
@@ -84,36 +143,79 @@ export async function signUp(payload) {
 }
 
 export async function login(email, password) {
-    const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password
-    });
+    if (!isSupabaseConfigured() || !supabase) {
+        return { success: false, errorType: 'config', message: unconfiguredMessage() };
+    }
 
+    let authResult;
+    try {
+        authResult = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password
+        });
+    } catch (err) {
+        console.error('Supabase sign-in error:', err);
+        return {
+            success: false,
+            errorType: 'network',
+            message: 'Cannot reach the authentication server (Supabase). Check your internet connection and SUPABASE_URL in frontend/config.js.'
+        };
+    }
+
+    const { data, error } = authResult;
     if (error) {
-        const msg = (error.message || '').toLowerCase();
-        if (msg.includes('email not confirmed')) {
-            return { success: false, message: 'Please confirm your email first' };
-        }
-        if (msg.includes('invalid login credentials')) {
-            return { success: false, message: 'Incorrect email or password' };
-        }
-        return { success: false, message: error.message || 'Sign in failed' };
+        return { success: false, errorType: 'credentials', message: mapSignInError(error) };
     }
 
-    if (!data.session) {
-        return { success: false, message: 'Please confirm your email first' };
+    if (!data?.session?.access_token) {
+        return {
+            success: false,
+            errorType: 'email_unconfirmed',
+            message: 'Please confirm your email address before logging in.'
+        };
     }
 
-    const me = await apiRequest('/me');
+    saveStoredToken(data.session.access_token);
+
+    const me = await apiRequest('/me', 'GET', null, { redirectOn401: false });
     if (!me.success || !me.data) {
-        await supabase.auth.signOut();
-        return { success: false, message: me.message || 'Could not load user profile' };
+        await silentSignOut();
+
+        if (me.status === 403) {
+            return {
+                success: false,
+                errorType: 'profile_missing',
+                message: 'Your account signed in, but no profile exists in the database. Make sure supabase/migrations/0001_init.sql has been executed before creating users.'
+            };
+        }
+        if (me.errorType === 'timeout') {
+            return {
+                success: false,
+                errorType: 'timeout',
+                message: 'The backend server took too long to respond (it may be waking up on a free tier). Please try again in a few seconds.'
+            };
+        }
+        if (me.errorType === 'network') {
+            return {
+                success: false,
+                errorType: 'network',
+                message: `Signed in, but cannot reach the backend server at ${API_BASE_URL}. Ensure the backend is deployed/running and CORS allows ${window.location.origin}.`
+            };
+        }
+        if (me.status === 401) {
+            return {
+                success: false,
+                errorType: 'unauthorized',
+                message: 'The backend rejected the login token. Verify SUPABASE_URL matches between frontend/config.js and the backend environment.'
+            };
+        }
+        return { success: false, errorType: me.errorType || 'server', message: me.message || 'Could not load user profile.' };
     }
 
     const target = dashboardPathFor(me.data.role);
     if (!target) {
-        await supabase.auth.signOut();
-        return { success: false, message: `No dashboard available for role ${me.data.role}.` };
+        await silentSignOut();
+        return { success: false, errorType: 'role', message: `No dashboard available for role ${me.data.role}.` };
     }
 
     goTo(target);
@@ -121,35 +223,104 @@ export async function login(email, password) {
 }
 
 export async function logout() {
-    await supabase.auth.signOut();
-    goTo('login.html');
+    suppressSignedOutRedirect = true;
+    clearStoredToken();
+    try {
+        if (supabase) {
+            await supabase.auth.signOut();
+        }
+    } finally {
+        suppressSignedOutRedirect = false;
+        goTo('login.html?reason=logged_out');
+    }
 }
 
 export async function redirectIfAuthenticated() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return false;
-    const me = await apiRequest('/me');
-    if (me.success && me.data) {
-        const target = dashboardPathFor(me.data.role);
-        if (target) {
-            goTo(target);
-            return true;
+    if (!isSupabaseConfigured() || !supabase) return false;
+    try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+            clearStoredToken();
+            return false;
         }
+        saveStoredToken(session.access_token);
+        const me = await apiRequest('/me', 'GET', null, { redirectOn401: false });
+        if (me.success && me.data) {
+            const target = dashboardPathFor(me.data.role);
+            if (target) {
+                goTo(target);
+                return true;
+            }
+        }
+        if (me.status === 401 || me.status === 403) {
+            await silentSignOut();
+        }
+    } catch (err) {
+        console.warn('Auto-redirect check skipped:', err);
     }
     return false;
 }
 
+function showProtectedPageError(title, message, showRetry = true) {
+    document.body.classList.remove('auth-pending');
+    const existing = document.getElementById('vivax-auth-error-overlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'vivax-auth-error-overlay';
+    overlay.className = 'auth-error-screen';
+    overlay.innerHTML = `
+        <div class="auth-card" style="max-width: 480px; text-align: center;">
+            <h2 style="color: #DC2626; margin-bottom: 12px;">${title}</h2>
+            <p style="color: #4B5563; margin-bottom: 20px;">${message}</p>
+            <div class="actions-row" style="justify-content: center;">
+                ${showRetry ? '<button type="button" id="vivax-retry-btn" class="btn btn-primary">Retry</button>' : ''}
+                <button type="button" id="vivax-back-login-btn" class="btn btn-secondary">Back to Login</button>
+            </div>
+        </div>
+    `;
+    document.body.innerHTML = '';
+    document.body.appendChild(overlay);
+
+    document.getElementById('vivax-retry-btn')?.addEventListener('click', () => window.location.reload());
+    document.getElementById('vivax-back-login-btn')?.addEventListener('click', () => logout());
+}
+
 export async function requireRole(expectedRole) {
+    if (!isSupabaseConfigured() || !supabase) {
+        showProtectedPageError(
+            'Configuration Required',
+            'Supabase is not configured. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in frontend/config.js.',
+            false
+        );
+        return null;
+    }
+
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
+    if (!session?.access_token) {
+        clearStoredToken();
         goTo('login.html');
         return null;
     }
 
-    const me = await apiRequest('/me');
+    saveStoredToken(session.access_token);
+
+    const me = await apiRequest('/me', 'GET', null, { redirectOn401: false });
     if (!me.success || !me.data) {
-        await supabase.auth.signOut();
-        goTo('login.html');
+        if (me.status === 401) {
+            await silentSignOut();
+            goTo('login.html?reason=session_expired');
+            return null;
+        }
+        if (me.status === 403) {
+            await silentSignOut();
+            goTo('login.html?reason=profile_missing');
+            return null;
+        }
+        // Keep session intact on transient network/cold-start errors so the user can retry.
+        const safeMsg = (me.message || 'Unable to verify your session right now.')
+            .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        showProtectedPageError('Connection Problem', safeMsg, true);
         return null;
     }
 
@@ -170,8 +341,11 @@ export async function requireAuth() {
 }
 
 export async function sendPasswordReset(email) {
+    if (!isSupabaseConfigured() || !supabase) {
+        return { success: false, message: unconfiguredMessage() };
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`
+        redirectTo: frontendUrl('reset-password.html')
     });
     if (error) {
         console.warn('Password reset notice:', error.message);
@@ -184,10 +358,13 @@ export async function sendPasswordReset(email) {
 }
 
 export async function updatePassword(newPassword) {
+    if (!isSupabaseConfigured() || !supabase) {
+        return { success: false, message: unconfiguredMessage() };
+    }
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) {
         return { success: false, message: error.message || 'Could not update password' };
     }
-    await supabase.auth.signOut();
+    await silentSignOut();
     return { success: true, message: 'Password updated successfully. Redirecting to login...' };
 }

@@ -27,9 +27,8 @@ replay_pid*
 .env*
 !.env.example
 
-# Frontend build & generated config
+# Frontend build artifacts (keep frontend/config.js tracked for GitHub Pages)
 frontend/dist/
-frontend/js/config.js
 node_modules/
 .vercel/
 

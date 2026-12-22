@@ -55,7 +55,7 @@ function copyRecursive(src, dest) {
     }
 
     const rel = path.relative(frontendDir, src).replace(/\\/g, '/');
-    if (rel === 'js/config.js' || rel === 'js/config.example.js') {
+    if (rel === 'config.js' || rel === 'js/config.js' || rel === 'js/config.example.js') {
         return;
     }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -66,15 +66,20 @@ fs.rmSync(distDir, { recursive: true, force: true });
 copyRecursive(frontendDir, distDir);
 
 const configContent = `// Generated at build time by scripts/build.mjs — do not commit.
+export const API_BASE_URL = ${JSON.stringify(apiBaseUrl)};
+export const AUTH_TOKEN_KEY = 'vivax_access_token';
 export const APP_CONFIG = {
     APP_NAME: 'VivaX',
+    API_BASE_URL,
     SUPABASE_URL: ${JSON.stringify(supabaseUrl)},
-    SUPABASE_PUBLISHABLE_KEY: ${JSON.stringify(supabaseKey)},
-    API_BASE_URL: ${JSON.stringify(apiBaseUrl)}
+    SUPABASE_PUBLISHABLE_KEY: ${JSON.stringify(supabaseKey)}
 };
+
+export function isSupabaseConfigured() {
+    return Boolean(APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_PUBLISHABLE_KEY && !APP_CONFIG.SUPABASE_PUBLISHABLE_KEY.startsWith('sb_secret_'));
+}
 `;
 
-fs.mkdirSync(path.join(distDir, 'js'), { recursive: true });
-fs.writeFileSync(path.join(distDir, 'js', 'config.js'), configContent, 'utf8');
+fs.writeFileSync(path.join(distDir, 'config.js'), configContent, 'utf8');
 
 console.log(`Built VivaX frontend into ${distDir}`);

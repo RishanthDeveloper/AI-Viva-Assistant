@@ -5,16 +5,16 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     plan: free
-    healthCheckPath: /api/health
+    healthCheckPath: /health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: SUPABASE_URL
         sync: false
       - key: CORS_ORIGINS
-        value: https://your-vercel-app.vercel.app,http://localhost:3000
+        value: https://rishanthdeveloper.github.io
       - key: CORS_ORIGIN_PATTERNS
-        sync: false
+        value: http://localhost:*,http://127.0.0.1:*
       - key: DB_URL
         sync: false
       - key: DB_USERNAME

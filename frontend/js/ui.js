@@ -40,7 +40,7 @@ export function initAppShell(role, activeKey, profile) {
             </div>
             <nav class="sidebar-nav" aria-label="Primary navigation">
                 ${links.map(l => `
-                    <a href="${FRONTEND_ROOT}${l.href}" class="nav-item ${l.key === activeKey ? 'active' : ''}">
+                    <a href="${new URL(l.href, FRONTEND_ROOT).href}" class="nav-item ${l.key === activeKey ? 'active' : ''}">
                         <span>${l.icon}</span>
                         <span>${escapeHtml(l.label)}</span>
                     </a>

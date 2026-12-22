@@ -2,22 +2,21 @@ package com.vivax.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import java.util.HashMap;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.time.LocalDateTime;
 
 @RestController
-@RequestMapping("/api")
 public class HealthController {
 
-    @GetMapping("/health")
+    @GetMapping({"/health", "/api/health"})
     public ResponseEntity<Map<String, Object>> checkHealth() {
-        Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response = new LinkedHashMap<>();
         response.put("status", "UP");
         response.put("service", "VivaX Backend");
-        response.put("timestamp", LocalDateTime.now().toString());
+        response.put("timestamp", Instant.now().toString());
         return ResponseEntity.ok(response);
     }
 }
