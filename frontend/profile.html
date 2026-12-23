@@ -4,16 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile - VivaX</title>
-    <link rel="stylesheet" href="css/style.css">
+    <script src="js/theme-init.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="auth-pending">
     <div class="app-container">
-        <aside class="sidebar" id="app-sidebar"></aside>
+        <aside class="sidebar" id="app-sidebar" aria-label="Sidebar navigation"></aside>
         <div class="main-content">
             <header class="topbar">
-                <div class="topbar-left" id="topbar-left">
-                    <span class="topbar-user-name">My Profile</span>
-                </div>
+                <div class="topbar-left" id="topbar-left"></div>
                 <div class="topbar-right">
                     <span class="topbar-user-name" id="topbar-user-name"></span>
                     <div class="profile-circle" id="profile-initial">U</div>
@@ -22,11 +25,14 @@
 
             <main class="dashboard-content">
                 <div class="page-header">
-                    <h1>Account Profile</h1>
+                    <div>
+                        <h1>Account Profile</h1>
+                        <p class="page-subtitle">Manage your personal details and academic information</p>
+                    </div>
                     <span id="role-badge" class="badge badge-info"></span>
                 </div>
 
-                <div class="panel" style="max-width: 720px;">
+                <section class="panel" style="max-width: 720px;" aria-label="Profile form">
                     <div id="profile-alert" class="alert" hidden></div>
 
                     <form id="profile-form" novalidate>
@@ -88,9 +94,12 @@
                             </div>
                         </div>
 
-                        <button type="submit" id="save-profile-btn" class="btn btn-primary">Save Changes</button>
+                        <button type="submit" id="save-profile-btn" class="btn btn-primary">
+                            <i data-lucide="save" aria-hidden="true"></i>
+                            <span>Save Changes</span>
+                        </button>
                     </form>
-                </div>
+                </section>
             </main>
         </div>
     </div>

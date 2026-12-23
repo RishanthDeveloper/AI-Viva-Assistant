@@ -4,16 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test List - VivaX</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme-init.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="auth-pending">
     <div class="app-container">
-        <aside class="sidebar" id="app-sidebar"></aside>
+        <aside class="sidebar" id="app-sidebar" aria-label="Sidebar navigation"></aside>
         <div class="main-content">
             <header class="topbar">
-                <div class="topbar-left" id="topbar-left">
-                    <span class="topbar-user-name">Test List</span>
-                </div>
+                <div class="topbar-left" id="topbar-left"></div>
                 <div class="topbar-right">
                     <span class="topbar-user-name" id="topbar-user-name"></span>
                     <div class="profile-circle" id="profile-initial">S</div>
@@ -22,17 +25,34 @@
 
             <main class="dashboard-content">
                 <div class="page-header">
-                    <h1>Available Vivas</h1>
-                    <button type="button" id="refresh-vivas-btn" class="btn btn-secondary btn-sm">↻ Refresh</button>
+                    <div>
+                        <h1>Available Vivas</h1>
+                        <p class="page-subtitle">Browse open, upcoming, and attempted laboratory assessments</p>
+                    </div>
+                    <button type="button" id="refresh-vivas-btn" class="btn btn-secondary btn-sm">
+                        <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                        <span>Refresh</span>
+                    </button>
                 </div>
 
                 <div id="vivas-alert" class="alert" hidden></div>
 
-                <div class="panel">
+                <section class="panel" aria-label="Viva list">
                     <div id="vivas-container">
-                        <div class="loading-state">Loading vivas…</div>
+                        <div class="skeleton-row">
+                            <span class="skeleton skeleton-line" style="width:28%;"></span>
+                            <span class="skeleton skeleton-line" style="width:18%;"></span>
+                            <span class="skeleton skeleton-line" style="width:22%;"></span>
+                            <span class="skeleton" style="width:84px;height:32px;"></span>
+                        </div>
+                        <div class="skeleton-row">
+                            <span class="skeleton skeleton-line" style="width:32%;"></span>
+                            <span class="skeleton skeleton-line" style="width:16%;"></span>
+                            <span class="skeleton skeleton-line" style="width:22%;"></span>
+                            <span class="skeleton" style="width:84px;height:32px;"></span>
+                        </div>
                     </div>
-                </div>
+                </section>
             </main>
         </div>
     </div>

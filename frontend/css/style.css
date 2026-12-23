@@ -926,3 +926,112 @@ textarea.form-control {
         display: none;
     }
 }
+
+/* ---------- Shared shell compatibility (for teacher pages using ui.js) ---------- */
+.sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.sidebar-brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-section-label {
+    padding: 0 12px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border-color);
+    margin-top: auto;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.breadcrumb-root { color: var(--text-muted); }
+.breadcrumb-current { color: var(--text-main); font-weight: 600; }
+
+.icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sidebar-text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-menu-wrapper { position: relative; }
+
+.avatar-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 999px;
+}
+
+.avatar-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 240px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    padding: 8px;
+    z-index: 950;
+    display: none;
+}
+
+.avatar-dropdown.open { display: block; }
+.dropdown-user-header { padding: 10px 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 6px; }
+.dropdown-user-name { font-weight: 600; font-size: 14px; color: var(--text-main); }
+.dropdown-user-email { font-size: 12px; color: var(--text-muted); }
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dropdown-item:hover { background: #F3F4F6; }
+.dropdown-item-danger:hover { background: var(--danger-bg); color: var(--danger); }

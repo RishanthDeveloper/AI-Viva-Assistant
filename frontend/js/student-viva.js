@@ -209,7 +209,7 @@ function startTimer() {
 document.addEventListener('DOMContentLoaded', async () => {
     const profile = await requireRole('STUDENT');
     if (!profile) return;
-    initAppShell('STUDENT', 'vivas', profile);
+    initAppShell('STUDENT', 'vivas', profile, 'Take Viva');
 
     const params = new URLSearchParams(window.location.search);
     const vivaId = params.get('vivaId');

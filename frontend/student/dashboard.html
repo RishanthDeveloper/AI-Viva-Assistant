@@ -4,17 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Dashboard - VivaX</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <script src="../js/theme-init.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body class="auth-pending">
     <div class="app-container">
-        <aside class="sidebar" id="app-sidebar"></aside>
+        <aside class="sidebar" id="app-sidebar" aria-label="Sidebar navigation"></aside>
 
         <div class="main-content">
             <header class="topbar">
-                <div class="topbar-left" id="topbar-left">
-                    <span class="topbar-user-name">Student Portal</span>
-                </div>
+                <div class="topbar-left" id="topbar-left"></div>
                 <div class="topbar-right">
                     <span class="topbar-user-name" id="topbar-user-name"></span>
                     <div class="profile-circle" id="profile-initial">S</div>
@@ -22,39 +26,143 @@
             </header>
 
             <main class="dashboard-content">
-                <div class="welcome-banner">
-                    <h1>Welcome back, <span id="user-name-banner">Student</span>! 👋</h1>
-                    <p>Today is a great day to learn. Check your upcoming vivas or review past results.</p>
-                </div>
+                <section class="welcome-banner" aria-label="Welcome summary">
+                    <div class="welcome-banner-copy">
+                        <h1 id="user-name-banner">Welcome back</h1>
+                        <p class="welcome-banner-subtitle" id="banner-subtitle">
+                            <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                            <span id="banner-next-viva">Checking upcoming vivas…</span>
+                        </p>
+                    </div>
+                    <div class="welcome-banner-actions">
+                        <a href="vivas.html" class="btn btn-banner">
+                            <i data-lucide="clipboard-list" aria-hidden="true"></i>
+                            <span>Browse Tests</span>
+                        </a>
+                    </div>
+                </section>
 
-                <div class="stats-grid">
-                    <div class="stat-card card-purple">
-                        <h2 id="total-tests">0</h2>
-                        <p>TOTAL TESTS</p>
-                    </div>
-                    <div class="stat-card card-green">
-                        <h2 id="completed-tests">0</h2>
-                        <p>COMPLETED</p>
-                    </div>
-                    <div class="stat-card card-pink">
-                        <h2 id="upcoming-tests">0</h2>
-                        <p>UPCOMING</p>
-                    </div>
-                    <div class="stat-card card-blue">
-                        <h2 id="avg-score">0%</h2>
-                        <p>AVG SCORE</p>
-                    </div>
-                </div>
+                <div id="dashboard-error-container" hidden></div>
 
-                <div class="recent-tests">
+                <section class="stats-grid" aria-label="Performance statistics">
+                    <article class="stat-card">
+                        <div class="stat-card-body">
+                            <p class="stat-card-label">Total Tests</p>
+                            <div class="stat-card-value" id="total-tests">
+                                <span class="skeleton skeleton-stat" aria-label="Loading"></span>
+                            </div>
+                        </div>
+                        <span class="stat-icon-chip chip-indigo" aria-hidden="true">
+                            <i data-lucide="layers"></i>
+                        </span>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-card-body">
+                            <p class="stat-card-label">Completed</p>
+                            <div class="stat-card-value" id="completed-tests">
+                                <span class="skeleton skeleton-stat" aria-label="Loading"></span>
+                            </div>
+                        </div>
+                        <span class="stat-icon-chip chip-emerald" aria-hidden="true">
+                            <i data-lucide="check-circle-2"></i>
+                        </span>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-card-body">
+                            <p class="stat-card-label">Upcoming</p>
+                            <div class="stat-card-value" id="upcoming-tests">
+                                <span class="skeleton skeleton-stat" aria-label="Loading"></span>
+                            </div>
+                        </div>
+                        <span class="stat-icon-chip chip-amber" aria-hidden="true">
+                            <i data-lucide="calendar-clock"></i>
+                        </span>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-card-body">
+                            <p class="stat-card-label">Avg Score</p>
+                            <div class="stat-card-value" id="avg-score">
+                                <span class="skeleton skeleton-stat" aria-label="Loading"></span>
+                            </div>
+                        </div>
+                        <span class="stat-icon-chip chip-sky" aria-hidden="true">
+                            <i data-lucide="trending-up"></i>
+                        </span>
+                    </article>
+                </section>
+
+                <section class="dashboard-split-grid" aria-label="Upcoming vivas and score trend">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2 class="panel-title">Upcoming Vivas</h2>
+                                <p class="panel-subtitle">Scheduled and open assessments ready to take</p>
+                            </div>
+                            <a href="vivas.html" class="btn btn-outline btn-sm">All Tests</a>
+                        </div>
+                        <div id="upcoming-vivas-container">
+                            <div class="skeleton-row">
+                                <div style="flex:1;">
+                                    <span class="skeleton skeleton-line" style="width:65%;margin-bottom:8px;"></span>
+                                    <span class="skeleton skeleton-line" style="width:45%;height:12px;"></span>
+                                </div>
+                                <span class="skeleton" style="width:76px;height:34px;"></span>
+                            </div>
+                            <div class="skeleton-row">
+                                <div style="flex:1;">
+                                    <span class="skeleton skeleton-line" style="width:55%;margin-bottom:8px;"></span>
+                                    <span class="skeleton skeleton-line" style="width:40%;height:12px;"></span>
+                                </div>
+                                <span class="skeleton" style="width:76px;height:34px;"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2 class="panel-title">Score Trend</h2>
+                                <p class="panel-subtitle">Your percentage across completed tests</p>
+                            </div>
+                        </div>
+                        <div id="score-trend-container">
+                            <div class="skeleton" style="width:100%;height:220px;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel" aria-label="Recent tests">
                     <div class="panel-header">
-                        <h3>Recent Tests</h3>
-                        <a href="vivas.html" class="btn btn-primary btn-sm">View All Vivas</a>
+                        <div>
+                            <h2 class="panel-title">Recent Tests</h2>
+                            <p class="panel-subtitle">Your latest completed viva attempts</p>
+                        </div>
+                        <a href="vivas.html" class="btn btn-secondary btn-sm">View All Vivas</a>
                     </div>
-                    <div class="test-list" id="recent-tests-container">
-                        <div class="loading-state">Loading dashboard…</div>
+                    <div id="recent-tests-container">
+                        <div class="skeleton-row">
+                            <span class="skeleton skeleton-line" style="width:32%;"></span>
+                            <span class="skeleton skeleton-line" style="width:20%;"></span>
+                            <span class="skeleton skeleton-line" style="width:12%;"></span>
+                            <span class="skeleton" style="width:88px;height:28px;"></span>
+                        </div>
+                        <div class="skeleton-row">
+                            <span class="skeleton skeleton-line" style="width:38%;"></span>
+                            <span class="skeleton skeleton-line" style="width:18%;"></span>
+                            <span class="skeleton skeleton-line" style="width:12%;"></span>
+                            <span class="skeleton" style="width:88px;height:28px;"></span>
+                        </div>
+                        <div class="skeleton-row">
+                            <span class="skeleton skeleton-line" style="width:28%;"></span>
+                            <span class="skeleton skeleton-line" style="width:22%;"></span>
+                            <span class="skeleton skeleton-line" style="width:12%;"></span>
+                            <span class="skeleton" style="width:88px;height:28px;"></span>
+                        </div>
                     </div>
-                </div>
+                </section>
             </main>
         </div>
     </div>

@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const profile = await requireAuth();
     if (!profile) return;
 
-    initAppShell(profile.role, 'profile', profile);
+    initAppShell(profile.role, 'profile', profile, 'Profile');
     populateForm(profile);
 
     const form = document.getElementById('profile-form');
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const res = await apiRequest('/me', 'PUT', payload);
         if (res.success && res.data) {
             populateForm(res.data);
-            initAppShell(res.data.role, 'profile', res.data);
+            initAppShell(res.data.role, 'profile', res.data, 'Profile');
             showInlineAlert(alertEl, 'success', 'Profile updated successfully.');
             showToast('success', 'Profile saved');
         } else {
