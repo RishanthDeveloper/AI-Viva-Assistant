@@ -83,14 +83,42 @@ public class TeacherService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getSubjects() {
         return subjectRepository.findAllByOrderByCodeAsc().stream()
-                .map(s -> {
-                    Map<String, Object> m = new LinkedHashMap<>();
-                    m.put("id", s.getId());
-                    m.put("name", s.getName());
-                    m.put("code", s.getCode());
-                    return m;
-                })
+                .map(TeacherService::toSubjectMap)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public Map<String, Object> createSubject(SubjectRequest request) {
+        String name = request.getName().trim();
+        String code = request.getCode().trim().toUpperCase(Locale.ROOT);
+
+        if (subjectRepository.findByCode(code).isPresent()) {
+            throw new ConflictException("A subject with code '" + code + "' already exists");
+        }
+
+        Subject subject = new Subject();
+        subject.setName(name);
+        subject.setCode(code);
+        return toSubjectMap(subjectRepository.save(subject));
+    }
+
+    @Transactional
+    public void deleteSubject(Long id) {
+        Subject subject = subjectRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Subject not found"));
+
+        if (questionRepository.existsBySubjectId(id) || vivaRepository.existsBySubjectId(id)) {
+            throw new ConflictException("Cannot delete a subject that is used by existing questions or vivas");
+        }
+        subjectRepository.delete(subject);
+    }
+
+    private static Map<String, Object> toSubjectMap(Subject s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", s.getId());
+        m.put("name", s.getName());
+        m.put("code", s.getCode());
+        return m;
     }
 
     @Transactional(readOnly = true)

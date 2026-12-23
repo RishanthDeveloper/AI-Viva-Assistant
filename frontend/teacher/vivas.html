@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Vivas - VivaX</title>
+    <script src="../js/theme-init.js"></script>
     <link rel="stylesheet" href="../css/style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 </head>
@@ -24,7 +25,10 @@
             <main class="dashboard-content">
                 <div class="page-header">
                     <h1>My Vivas</h1>
-                    <button type="button" id="new-viva-btn" class="btn btn-primary">+ Create Viva</button>
+                    <div class="actions-row">
+                        <a href="#manage-subjects-panel" class="btn btn-outline">Manage Subjects</a>
+                        <button type="button" id="new-viva-btn" class="btn btn-primary">+ Create Viva</button>
+                    </div>
                 </div>
 
                 <div id="vivas-alert" class="alert" hidden></div>
@@ -34,6 +38,35 @@
                         <div class="loading-state">Loading vivas…</div>
                     </div>
                 </div>
+
+                <section class="panel" id="manage-subjects-panel" aria-label="Manage Subjects">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Manage Subjects</h2>
+                            <p class="form-hint">Add subjects so they appear in Create Viva and Question Bank dropdowns.</p>
+                        </div>
+                    </div>
+
+                    <div id="subjects-alert" class="alert" hidden></div>
+
+                    <form id="subject-form" class="form-grid" style="align-items: end; margin-bottom: 16px;" novalidate>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="s-name">Subject Name *</label>
+                            <input type="text" id="s-name" class="form-control" placeholder="e.g. Computer Networks" required maxlength="255">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="s-code">Subject Code *</label>
+                            <div class="actions-row" style="flex-wrap: nowrap;">
+                                <input type="text" id="s-code" class="form-control" placeholder="e.g. CBB1405" required maxlength="100">
+                                <button type="submit" id="add-subject-btn" class="btn btn-primary" style="flex-shrink: 0;">Add Subject</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div id="subjects-list-container">
+                        <div class="loading-state">Loading subjects…</div>
+                    </div>
+                </section>
             </main>
         </div>
     </div>
@@ -57,7 +90,13 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="v-subject">Subject *</label>
-                        <select id="v-subject" class="form-control" required></select>
+                        <select id="v-subject" class="form-control" required>
+                            <option value="">Select subject</option>
+                        </select>
+                        <div id="no-subjects-notice" class="alert alert-warning" style="margin-top: 8px; margin-bottom: 0;" hidden>
+                            No subjects found yet.
+                            <button type="button" id="go-manage-subjects-btn" class="btn btn-outline btn-sm" style="margin-left: 8px;">Add Subject</button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="v-difficulty">Difficulty *</label>

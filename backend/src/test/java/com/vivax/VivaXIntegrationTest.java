@@ -290,6 +290,45 @@ class VivaXIntegrationTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void teacherCanCreateAndDeleteSubject() throws Exception {
+        String body = objectMapper.writeValueAsString(Map.of(
+                "name", "Computer Networks",
+                "code", "cbb1405"
+        ));
+
+        MvcResult createRes = mockMvc.perform(post("/api/teacher/subjects")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.code").value("CBB1405"))
+                .andReturn();
+
+        long newId = objectMapper.readTree(createRes.getResponse().getContentAsString())
+                .path("data").path("id").asLong();
+
+        // Duplicate code -> 409 Conflict
+        mockMvc.perform(post("/api/teacher/subjects")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isConflict());
+
+        // Student cannot create subjects -> 403 Forbidden
+        mockMvc.perform(post("/api/teacher/subjects")
+                        .with(asStudent(studentId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden());
+
+        // Delete unused subject -> 200 OK
+        mockMvc.perform(delete("/api/teacher/subjects/" + newId)
+                        .with(asTeacher(teacherId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+    }
+
     private Question createMcqQuestion(Profile teacher, String text, String correctOption) {
         Question q = new Question();
         q.setQuestionText(text);

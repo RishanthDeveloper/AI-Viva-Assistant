@@ -18,4 +18,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
                                                             @Param("subjectId") Long subjectId);
 
     List<Question> findByIdInAndCreatedById(List<Long> ids, UUID teacherId);
+
+    boolean existsBySubjectId(Long subjectId);
 }

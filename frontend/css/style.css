@@ -167,6 +167,14 @@ body.auth-pending {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+select.form-control {
+    appearance: auto;
+    -webkit-appearance: menulist;
+    background-color: #FFFFFF;
+    color: var(--text-main);
+    box-shadow: none;
+}
+
 .form-control:focus {
     outline: none;
     border-color: var(--primary);
@@ -806,7 +814,48 @@ textarea.form-control {
     overflow-y: auto;
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    padding: 10px;
+    padding: 12px;
+    background-color: #FFFFFF;
+}
+
+.checklist-box:empty {
+    display: none;
+}
+
+/* Dark theme support for teacher pages when theme toggle is used */
+[data-theme="dark"] body {
+    background-color: #0B1120;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .topbar,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .recent-tests,
+[data-theme="dark"] .modal-card,
+[data-theme="dark"] .avatar-dropdown {
+    background-color: #111827;
+    border-color: #1E293B;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] select.form-control,
+[data-theme="dark"] .checklist-box {
+    background-color: #0F172A;
+    border-color: #334155;
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .data-table th {
+    background-color: #0F172A;
+    color: #94A3B8;
+    border-color: #1E293B;
+}
+
+[data-theme="dark"] .data-table td {
+    border-color: #1E293B;
+    color: #CBD5E1;
 }
 
 .checklist-item {

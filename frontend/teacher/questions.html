@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Question Bank - VivaX</title>
+    <script src="../js/theme-init.js"></script>
     <link rel="stylesheet" href="../css/style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 </head>
@@ -24,11 +25,86 @@
             <main class="dashboard-content">
                 <div class="page-header">
                     <h1>Question Bank</h1>
-                    <button type="button" id="new-question-btn" class="btn btn-primary">+ New Question</button>
+                    <button type="button" id="new-question-btn" class="btn btn-primary">+ New Question (MCQ / Text)</button>
                 </div>
 
                 <div id="questions-alert" class="alert" hidden></div>
+                <div id="no-subjects-banner" class="alert alert-warning" hidden>
+                    No subjects exist yet. <a href="vivas.html#manage-subjects-panel">Add subjects in Manage Subjects</a> before creating questions.
+                </div>
 
+                <!-- Quick Add Question Form -->
+                <section class="panel" aria-label="Add Question">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Add Question</h2>
+                            <p class="form-hint">Quickly add a viva question with its expected answer.</p>
+                        </div>
+                    </div>
+                    <div id="quick-add-alert" class="alert" hidden></div>
+                    <form id="quick-question-form" novalidate>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="qa-subject">Subject *</label>
+                                <select id="qa-subject" class="form-control" required>
+                                    <option value="">Select subject</option>
+                                </select>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="qa-difficulty">Difficulty *</label>
+                                    <select id="qa-difficulty" class="form-control">
+                                        <option value="EASY">Easy</option>
+                                        <option value="MEDIUM" selected>Medium</option>
+                                        <option value="HARD">Hard</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="qa-marks">Marks *</label>
+                                    <input type="number" id="qa-marks" class="form-control" min="1" max="100" value="2" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qa-text">Question Text *</label>
+                            <textarea id="qa-text" class="form-control" placeholder="e.g. Explain the difference between B-Tree and Hash indexing." required maxlength="5000"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qa-answer">Expected Answer</label>
+                            <textarea id="qa-answer" class="form-control" placeholder="Reference / expected answer for grading (optional)" maxlength="500"></textarea>
+                        </div>
+
+                        <button type="submit" id="qa-submit-btn" class="btn btn-primary">Add Question</button>
+                    </form>
+                </section>
+
+                <!-- Bulk Import from CSV -->
+                <section class="panel" aria-label="Bulk Import from CSV">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Bulk Import from CSV</h2>
+                            <p class="form-hint">Header format: <code>subject,question,expected_answer,difficulty,marks</code> (matches subject by code or name).</p>
+                        </div>
+                        <button type="button" id="download-sample-csv-btn" class="btn btn-outline btn-sm">Download Sample CSV</button>
+                    </div>
+                    <div id="csv-import-alert" class="alert" hidden></div>
+                    <div class="form-group">
+                        <label for="csv-file-input">Upload CSV File</label>
+                        <input type="file" id="csv-file-input" class="form-control" accept=".csv,text/csv">
+                    </div>
+                    <div class="form-group">
+                        <label for="csv-text-input">Or Paste CSV Rows</label>
+                        <textarea id="csv-text-input" class="form-control" rows="5" placeholder="subject,question,expected_answer,difficulty,marks&#10;CBB1402,What is normalization in DBMS?,Organizing tables to reduce redundancy and dependency.,MEDIUM,2"></textarea>
+                    </div>
+                    <div class="actions-row">
+                        <button type="button" id="csv-import-btn" class="btn btn-primary">Import CSV Questions</button>
+                        <span id="csv-preview-count" class="form-hint"></span>
+                    </div>
+                </section>
+
+                <!-- Existing Questions Table -->
                 <div class="panel">
                     <div class="panel-header">
                         <div class="form-group" style="margin-bottom: 0; min-width: 240px;">
@@ -61,7 +137,9 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="q-subject">Subject *</label>
-                        <select id="q-subject" class="form-control" required></select>
+                        <select id="q-subject" class="form-control" required>
+                            <option value="">Select subject</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label for="q-type">Type *</label>

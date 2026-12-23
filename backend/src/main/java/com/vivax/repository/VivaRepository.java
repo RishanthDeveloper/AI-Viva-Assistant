@@ -17,4 +17,6 @@ public interface VivaRepository extends JpaRepository<Viva, Long> {
     List<Viva> findByTeacherIdWithSubject(@Param("teacherId") UUID teacherId);
 
     long countByStatus(String status);
+
+    boolean existsBySubjectId(Long subjectId);
 }

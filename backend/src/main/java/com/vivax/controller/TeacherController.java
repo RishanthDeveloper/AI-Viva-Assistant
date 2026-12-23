@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/teacher")
 public class TeacherController {
@@ -31,6 +33,19 @@ public class TeacherController {
     @GetMapping("/subjects")
     public ResponseEntity<ApiResponse> getSubjects() {
         return ResponseEntity.ok(new ApiResponse(true, "Subjects fetched", teacherService.getSubjects()));
+    }
+
+    @PostMapping("/subjects")
+    public ResponseEntity<ApiResponse> createSubject(@Valid @RequestBody SubjectRequest request) {
+        Map<String, Object> created = teacherService.createSubject(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ApiResponse(true, "Subject created", created));
+    }
+
+    @DeleteMapping("/subjects/{id}")
+    public ResponseEntity<ApiResponse> deleteSubject(@PathVariable Long id) {
+        teacherService.deleteSubject(id);
+        return ResponseEntity.ok(new ApiResponse(true, "Subject deleted", null));
     }
 
     @GetMapping("/questions")

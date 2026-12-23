@@ -21,17 +21,93 @@ const STATUS_BADGE = {
     CANCELLED: 'badge-danger'
 };
 
+function renderSubjectSelect(selectedId = '') {
+    const sel = document.getElementById('v-subject');
+    const notice = document.getElementById('no-subjects-notice');
+    if (!sel) return;
+
+    const opts = subjects
+        .map(s => `<option value="${s.id}">${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`)
+        .join('');
+    sel.innerHTML = `<option value="">Select subject</option>${opts}`;
+
+    if (selectedId && subjects.some(s => String(s.id) === String(selectedId))) {
+        sel.value = String(selectedId);
+    } else {
+        sel.value = '';
+    }
+
+    if (notice) {
+        notice.hidden = subjects.length > 0;
+    }
+}
+
+function renderSubjectsList() {
+    const container = document.getElementById('subjects-list-container');
+    if (!container) return;
+
+    if (!subjects.length) {
+        container.innerHTML = '<div class="empty-state">No subjects yet. Add your first subject above (or run <code>supabase/seed.sql</code>).</div>';
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Subject Name</th>
+                        <th style="text-align:right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${subjects.map(s => `
+                        <tr>
+                            <td data-label="Code"><strong>${escapeHtml(s.code)}</strong></td>
+                            <td data-label="Subject Name">${escapeHtml(s.name)}</td>
+                            <td data-label="Action" style="text-align:right;">
+                                <button type="button" class="btn btn-danger btn-sm delete-subject-btn" data-id="${s.id}">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    container.querySelectorAll('.delete-subject-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!window.confirm('Delete this subject?')) return;
+            const alertEl = document.getElementById('subjects-alert');
+            clearInlineAlert(alertEl);
+            const res = await apiRequest(`/teacher/subjects/${btn.dataset.id}`, 'DELETE');
+            if (res.success) {
+                showToast('success', 'Subject deleted');
+                await loadPrereqs();
+            } else {
+                showInlineAlert(alertEl, 'error', res.message || 'Could not delete subject.');
+            }
+        });
+    });
+}
+
 async function loadPrereqs() {
+    const subjectsAlert = document.getElementById('subjects-alert');
     const [subRes, qRes] = await Promise.all([
         apiRequest('/teacher/subjects'),
         apiRequest('/teacher/questions')
     ]);
+
+    if (!subRes.success && subjectsAlert) {
+        showInlineAlert(subjectsAlert, 'error', subRes.message || 'Could not load subjects.');
+    }
     subjects = subRes.success ? (subRes.data || []) : [];
     allQuestions = qRes.success ? (qRes.data || []) : [];
 
-    document.getElementById('v-subject').innerHTML = subjects
-        .map(s => `<option value="${s.id}">${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`)
-        .join('');
+    const currentVal = document.getElementById('v-subject')?.value || '';
+    renderSubjectSelect(currentVal);
+    renderSubjectsList();
 }
 
 function renderQuestionChecklist(selectedIds = [], editable = true) {
@@ -40,7 +116,7 @@ function renderQuestionChecklist(selectedIds = [], editable = true) {
     const box = document.getElementById('v-questions-checklist');
 
     if (!allQuestions.length) {
-        box.innerHTML = '<p class="form-hint">No questions in your bank yet. Create questions first.</p>';
+        box.innerHTML = '<p class="form-hint" style="margin: 0;">No questions in your bank yet. <a href="questions.html">Add questions</a> first, or save the viva as a draft.</p>';
         return;
     }
 
@@ -63,7 +139,7 @@ async function openModal(vivaId = null) {
     if (!vivaId) {
         document.getElementById('v-id').value = '';
         document.getElementById('v-title').value = '';
-        document.getElementById('v-subject').value = subjects[0]?.id || '';
+        renderSubjectSelect('');
         document.getElementById('v-difficulty').value = 'MEDIUM';
         document.getElementById('v-start').value = '';
         document.getElementById('v-end').value = '';
@@ -83,7 +159,7 @@ async function openModal(vivaId = null) {
     const v = res.data;
     document.getElementById('v-id').value = v.id;
     document.getElementById('v-title').value = v.title || '';
-    document.getElementById('v-subject').value = v.subjectId || '';
+    renderSubjectSelect(v.subjectId || '');
     document.getElementById('v-difficulty').value = v.difficulty || 'MEDIUM';
     document.getElementById('v-start').value = toDatetimeLocalValue(v.startTime);
     document.getElementById('v-end').value = toDatetimeLocalValue(v.endTime);
@@ -202,14 +278,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('close-viva-modal').addEventListener('click', closeModal);
     document.getElementById('cancel-viva-btn').addEventListener('click', closeModal);
 
+    document.getElementById('go-manage-subjects-btn')?.addEventListener('click', () => {
+        closeModal();
+        document.getElementById('manage-subjects-panel')?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('s-name')?.focus();
+    });
+
+    document.getElementById('subject-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const alertEl = document.getElementById('subjects-alert');
+        clearInlineAlert(alertEl);
+
+        const name = document.getElementById('s-name').value.trim();
+        const code = document.getElementById('s-code').value.trim();
+        if (!name || !code) {
+            showInlineAlert(alertEl, 'error', 'Both subject name and code are required.');
+            return;
+        }
+
+        const btn = document.getElementById('add-subject-btn');
+        btn.disabled = true;
+        btn.textContent = 'Adding…';
+
+        const res = await apiRequest('/teacher/subjects', 'POST', { name, code });
+        btn.disabled = false;
+        btn.textContent = 'Add Subject';
+
+        if (res.success) {
+            document.getElementById('subject-form').reset();
+            showToast('success', 'Subject added');
+            await loadPrereqs();
+        } else {
+            showInlineAlert(alertEl, 'error', res.message || 'Could not add subject.');
+        }
+    });
+
     document.getElementById('viva-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const modalAlert = document.getElementById('viva-modal-alert');
+        clearInlineAlert(modalAlert);
         const id = document.getElementById('v-id').value;
         const title = document.getElementById('v-title').value.trim();
+        const subjectIdRaw = document.getElementById('v-subject').value;
 
         if (!title) {
             showInlineAlert(modalAlert, 'error', 'Title is required.');
+            return;
+        }
+        if (!subjectIdRaw) {
+            showInlineAlert(modalAlert, 'error', 'Please select a subject.');
             return;
         }
 
@@ -218,7 +335,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const payload = {
             title,
-            subjectId: Number(document.getElementById('v-subject').value),
+            subjectId: Number(subjectIdRaw),
             difficulty: document.getElementById('v-difficulty').value,
             startTime: fromDatetimeLocalValue(document.getElementById('v-start').value),
             endTime: fromDatetimeLocalValue(document.getElementById('v-end').value),

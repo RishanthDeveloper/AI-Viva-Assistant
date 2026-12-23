@@ -294,3 +294,10 @@ create policy "teachers_select_own"
     for select
     to authenticated
     using ((select auth.uid()) = user_id);
+
+drop policy if exists "subjects_select_authenticated" on public.subjects;
+create policy "subjects_select_authenticated"
+    on public.subjects
+    for select
+    to authenticated
+    using (true);
