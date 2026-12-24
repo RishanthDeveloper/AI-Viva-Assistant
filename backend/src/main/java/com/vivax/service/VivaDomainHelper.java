@@ -1,5 +1,6 @@
 package com.vivax.service;
 
+import com.vivax.dto.ApiResponse;
 import com.vivax.dto.ResultReviewDto;
 import com.vivax.entity.*;
 import com.vivax.exception.BadRequestException;
@@ -55,6 +56,18 @@ public class VivaDomainHelper {
 
     public static double roundTwoDecimals(double value) {
         return Math.round(value * 100.0) / 100.0;
+    }
+
+    public record PagedSlice<T>(List<T> items, ApiResponse.PageMeta meta) {}
+
+    public static <T> PagedSlice<T> paginate(List<T> allItems, int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        long total = allItems.size();
+        int from = Math.min(safePage * safeSize, allItems.size());
+        int to = Math.min(from + safeSize, allItems.size());
+        List<T> slice = allItems.subList(from, to);
+        return new PagedSlice<>(slice, ApiResponse.PageMeta.of(safePage, safeSize, total));
     }
 
     public static ResultReviewDto buildResultReviewDto(VivaAttempt attempt,

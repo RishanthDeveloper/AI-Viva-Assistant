@@ -329,6 +329,203 @@ class VivaXIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true));
     }
 
+    @Test
+    void publishRulesAndGradingValidationAndOwnership() throws Exception {
+        Profile teacher = profileRepository.findById(teacherId).orElseThrow();
+        Question q1 = createMcqQuestion(teacher, "What is SQL?", "A");
+
+        // Create DRAFT viva without questions -> cannot publish (400)
+        String emptyVivaBody = objectMapper.writeValueAsString(Map.of(
+                "title", "Empty Viva",
+                "subjectId", subject.getId(),
+                "durationMinutes", 15,
+                "difficulty", "EASY"
+        ));
+        MvcResult emptyRes = mockMvc.perform(post("/api/teacher/vivas")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(emptyVivaBody))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long emptyVivaId = objectMapper.readTree(emptyRes.getResponse().getContentAsString())
+                .path("data").path("id").asLong();
+
+        mockMvc.perform(post("/api/teacher/vivas/" + emptyVivaId + "/publish")
+                        .with(asTeacher(teacherId)))
+                .andExpect(status().isBadRequest());
+
+        // Attach question, publish -> OK, publishing again -> 400
+        mockMvc.perform(put("/api/teacher/vivas/" + emptyVivaId + "/questions")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("questionIds", List.of(q1.getId())))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/teacher/vivas/" + emptyVivaId + "/publish")
+                        .with(asTeacher(teacherId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PUBLISHED"));
+
+        mockMvc.perform(post("/api/teacher/vivas/" + emptyVivaId + "/publish")
+                        .with(asTeacher(teacherId)))
+                .andExpect(status().isBadRequest());
+
+        // Student starts and submits
+        MvcResult startRes = mockMvc.perform(post("/api/student/vivas/" + emptyVivaId + "/start")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String startBody = startRes.getResponse().getContentAsString();
+        assertThat(startBody).doesNotContain("correctAnswer").doesNotContain("Because A");
+
+        long attemptId = objectMapper.readTree(startBody).path("data").path("attemptId").asLong();
+        mockMvc.perform(post("/api/student/attempts/" + attemptId + "/submit")
+                        .with(asStudent(studentId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("answers", List.of()))))
+                .andExpect(status().isOk());
+
+        // Student cannot start same viva twice -> 409 Conflict
+        mockMvc.perform(post("/api/student/vivas/" + emptyVivaId + "/start")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isConflict());
+
+        // Out-of-range marks (> maxMarks=2 or negative) -> 400 Bad Request
+        mockMvc.perform(put("/api/teacher/attempts/" + attemptId + "/grade")
+                        .with(asTeacher(teacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "grades", List.of(Map.of("questionId", q1.getId(), "marksObtained", 99.0))
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        // Another teacher cannot grade this attempt -> 403 Forbidden
+        UUID otherTeacherId = UUID.randomUUID();
+        Profile t2 = new Profile();
+        t2.setId(otherTeacherId);
+        t2.setFullName("Other Teacher");
+        t2.setEmail("other-teacher@example.com");
+        t2.setRole(Role.TEACHER);
+        profileRepository.save(t2);
+
+        mockMvc.perform(put("/api/teacher/attempts/" + attemptId + "/grade")
+                        .with(asTeacher(otherTeacherId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "grades", List.of(Map.of("questionId", q1.getId(), "marksObtained", 1.0))
+                        ))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void studentCannotStartUnpublishedOrOutOfWindowAndAutoSubmitsOnExpiry() throws Exception {
+        Profile teacher = profileRepository.findById(teacherId).orElseThrow();
+        Profile student = profileRepository.findById(studentId).orElseThrow();
+        Question q1 = createMcqQuestion(teacher, "What is OS?", "B");
+
+        // DRAFT viva -> 400
+        Viva draftViva = new Viva();
+        draftViva.setTitle("Draft Viva");
+        draftViva.setSubject(subject);
+        draftViva.setTeacher(teacher);
+        draftViva.setDurationMinutes(20);
+        draftViva.setDifficulty("MEDIUM");
+        draftViva.setStatus("DRAFT");
+        draftViva.setQuestionCount(1);
+        draftViva = vivaRepository.save(draftViva);
+        VivaQuestion dvq = new VivaQuestion();
+        dvq.setViva(draftViva);
+        dvq.setQuestion(q1);
+        dvq.setQuestionOrder(1);
+        vivaQuestionRepository.save(dvq);
+
+        mockMvc.perform(post("/api/student/vivas/" + draftViva.getId() + "/start")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isBadRequest());
+
+        // Future PUBLISHED viva -> 400
+        Viva futureViva = new Viva();
+        futureViva.setTitle("Future Viva");
+        futureViva.setSubject(subject);
+        futureViva.setTeacher(teacher);
+        futureViva.setStartTime(Instant.now().plus(2, ChronoUnit.HOURS));
+        futureViva.setEndTime(Instant.now().plus(3, ChronoUnit.HOURS));
+        futureViva.setDurationMinutes(20);
+        futureViva.setDifficulty("MEDIUM");
+        futureViva.setStatus("PUBLISHED");
+        futureViva.setQuestionCount(1);
+        futureViva = vivaRepository.save(futureViva);
+        VivaQuestion fvq = new VivaQuestion();
+        fvq.setViva(futureViva);
+        fvq.setQuestion(q1);
+        fvq.setQuestionOrder(1);
+        vivaQuestionRepository.save(fvq);
+
+        mockMvc.perform(post("/api/student/vivas/" + futureViva.getId() + "/start")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isBadRequest());
+
+        // Expired IN_PROGRESS attempt auto-submits via getPublishedVivas
+        Viva openViva = new Viva();
+        openViva.setTitle("Timed Viva");
+        openViva.setSubject(subject);
+        openViva.setTeacher(teacher);
+        openViva.setStartTime(Instant.now().minus(1, ChronoUnit.HOURS));
+        openViva.setEndTime(Instant.now().plus(1, ChronoUnit.HOURS));
+        openViva.setDurationMinutes(10);
+        openViva.setDifficulty("MEDIUM");
+        openViva.setStatus("PUBLISHED");
+        openViva.setQuestionCount(1);
+        openViva = vivaRepository.save(openViva);
+        VivaQuestion ovq = new VivaQuestion();
+        ovq.setViva(openViva);
+        ovq.setQuestion(q1);
+        ovq.setQuestionOrder(1);
+        vivaQuestionRepository.save(ovq);
+
+        VivaAttempt expiredAttempt = new VivaAttempt();
+        expiredAttempt.setViva(openViva);
+        expiredAttempt.setStudent(student);
+        expiredAttempt.setStartedAt(Instant.now().minus(30, ChronoUnit.MINUTES));
+        expiredAttempt.setStatus("IN_PROGRESS");
+        attemptRepository.save(expiredAttempt);
+
+        mockMvc.perform(get("/api/student/vivas")
+                        .with(asStudent(studentId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].attemptStatus").value("AUTO_SUBMITTED"));
+    }
+
+    @Test
+    void aiHelpValidationAndRateLimit() throws Exception {
+        mockMvc.perform(post("/api/ai/help")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"hello\"}"))
+                .andExpect(status().isUnauthorized());
+
+        String tooLong = "a".repeat(1005);
+        mockMvc.perform(post("/api/ai/help")
+                        .with(asStudent(studentId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("message", tooLong))))
+                .andExpect(status().isBadRequest());
+
+        // 20 requests allowed (returns 503 because AI_API_KEY is empty in test), 21st returns 429
+        String validBody = objectMapper.writeValueAsString(Map.of("message", "How do I start a viva?"));
+        for (int i = 0; i < 20; i++) {
+            mockMvc.perform(post("/api/ai/help")
+                            .with(asStudent(studentId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(validBody))
+                    .andExpect(status().isServiceUnavailable());
+        }
+        mockMvc.perform(post("/api/ai/help")
+                        .with(asStudent(studentId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validBody))
+                .andExpect(status().isTooManyRequests());
+    }
+
     private Question createMcqQuestion(Profile teacher, String text, String correctOption) {
         Question q = new Question();
         q.setQuestionText(text);

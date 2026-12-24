@@ -285,6 +285,16 @@ export async function redirectIfAuthenticated() {
     return false;
 }
 
+function escapeText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+}
+
 function showProtectedPageError(title, message, showRetry = true) {
     document.body.classList.remove('auth-pending');
     const existing = document.getElementById('vivax-auth-error-overlay');
@@ -295,8 +305,8 @@ function showProtectedPageError(title, message, showRetry = true) {
     overlay.className = 'auth-error-screen';
     overlay.innerHTML = `
         <div class="auth-card" style="max-width: 480px; text-align: center;">
-            <h2 style="color: #DC2626; margin-bottom: 12px;">${title}</h2>
-            <p style="color: #4B5563; margin-bottom: 20px;">${message}</p>
+            <h2 class="auth-error-title" style="margin-bottom: 12px;">${escapeText(title)}</h2>
+            <p class="auth-error-msg" style="margin-bottom: 20px;">${escapeText(message)}</p>
             <div class="actions-row" style="justify-content: center;">
                 ${showRetry ? '<button type="button" id="vivax-retry-btn" class="btn btn-primary">Retry</button>' : ''}
                 <button type="button" id="vivax-back-login-btn" class="btn btn-secondary">Back to Login</button>

@@ -4,14 +4,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VivaX - AI-Powered Laboratory Viva Examination Platform</title>
+    <script src="js/theme-init.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script defer src="js/icons-init.js"></script>
     <style>
         :root {
             --primary: #4F46E5;
             --primary-dark: #4338CA;
-            --bg-color: #F9FAFB;
-            --text-main: #111827;
-            --text-muted: #6B7280;
+            --primary-soft: #EEF2FF;
+            --success: #059669;
+            --bg-color: #F8FAFC;
+            --surface: #FFFFFF;
+            --border-color: #E2E8F0;
+            --hero-bg: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+            --text-main: #0F172A;
+            --text-muted: #475569;
+            --footer-bg: #0F172A;
+            --footer-text: #94A3B8;
             --white: #FFFFFF;
+        }
+
+        [data-theme="dark"] {
+            --primary: #6366F1;
+            --primary-dark: #4F46E5;
+            --primary-soft: rgba(99, 102, 241, 0.16);
+            --success: #34D399;
+            --bg-color: #0B1120;
+            --surface: #111827;
+            --border-color: #1E293B;
+            --hero-bg: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%);
+            --text-main: #F1F5F9;
+            --text-muted: #94A3B8;
+            --footer-bg: #020617;
+            --footer-text: #94A3B8;
         }
 
         * {
@@ -28,12 +56,12 @@
         }
 
         nav {
-            background-color: var(--white);
+            background-color: var(--surface);
             padding: 1.25rem 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-bottom: 1px solid var(--border-color);
             position: sticky;
             top: 0;
             z-index: 100;
@@ -42,13 +70,24 @@
         }
 
         .logo {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: 800;
             color: var(--primary);
             text-decoration: none;
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: var(--white);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .nav-links {
@@ -78,6 +117,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            gap: 8px;
             min-height: 44px;
         }
 
@@ -105,19 +145,19 @@
         .hero {
             padding: 5.5rem 5%;
             text-align: center;
-            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+            background: var(--hero-bg);
         }
 
         .hero h1 {
-            font-size: 3.25rem;
+            font-size: 3.1rem;
             font-weight: 800;
             margin-bottom: 1.25rem;
-            color: #1F2937;
+            color: var(--text-main);
             line-height: 1.2;
         }
 
         .hero p {
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             color: var(--text-muted);
             max-width: 780px;
             margin: 0 auto 2.25rem;
@@ -136,9 +176,15 @@
             margin: 0 auto;
         }
 
+        .benefits-band {
+            background-color: var(--surface);
+            max-width: 100%;
+            padding-top: 4.5rem;
+        }
+
         .section-title {
             text-align: center;
-            font-size: 2.25rem;
+            font-size: 2.1rem;
             font-weight: 700;
             margin-bottom: 2.5rem;
         }
@@ -150,23 +196,22 @@
         }
 
         .card {
-            background: var(--white);
+            background: var(--surface);
             padding: 2rem;
             border-radius: 16px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
             transition: transform 0.3s;
-            border: 1px solid #E5E7EB;
+            border: 1px solid var(--border-color);
         }
 
         .card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 10px 15px rgba(0,0,0,0.08);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.08);
         }
 
         .card-icon {
-            font-size: 2rem;
             margin-bottom: 1.25rem;
-            background: #EEF2FF;
+            background: var(--primary-soft);
             width: 56px;
             height: 56px;
             border-radius: 12px;
@@ -179,30 +224,62 @@
         .card h3 {
             font-size: 1.2rem;
             margin-bottom: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .card p {
             color: var(--text-muted);
         }
 
+        .card-student {
+            border-top: 4px solid var(--primary);
+        }
+
+        .card-teacher {
+            border-top: 4px solid var(--success);
+        }
+
+        .cta-band {
+            background: var(--primary);
+            color: var(--white);
+            padding: 4rem 5%;
+        }
+
+        .cta-band h2 {
+            color: var(--white);
+            margin-bottom: 1.5rem;
+            font-size: 2.15rem;
+        }
+
+        .cta-btn {
+            background: var(--white);
+            color: var(--primary);
+            border: none;
+        }
+
         footer {
-            background-color: #1F2937;
-            color: #9CA3AF;
+            background-color: var(--footer-bg);
+            color: var(--footer-text);
             padding: 2.5rem 5%;
             text-align: center;
         }
 
         @media (max-width: 768px) {
             .hero { padding: 3.5rem 5%; }
-            .hero h1 { font-size: 2.15rem; }
-            .section-title { font-size: 1.75rem; }
+            .hero h1 { font-size: 2.1rem; }
+            .section-title { font-size: 1.7rem; }
             .nav-links a.hide-mobile { display: none; }
         }
     </style>
 </head>
 <body>
     <nav>
-        <a href="index.html" class="logo">🎯 VivaX</a>
+        <a href="index.html" class="logo">
+            <span class="logo-mark" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
+            <span>VivaX</span>
+        </a>
         <div class="nav-links">
             <a href="#features" class="hide-mobile">Features</a>
             <a href="#benefits" class="hide-mobile">Benefits</a>
@@ -224,57 +301,57 @@
         <h2 class="section-title">A Complete Examination Ecosystem</h2>
         <div class="grid">
             <div class="card">
-                <div class="card-icon">⏱️</div>
+                <div class="card-icon" aria-hidden="true"><i data-lucide="clock"></i></div>
                 <h3>Scheduled &amp; Timed Exams</h3>
                 <p>Strict server-side validated timers ensure examinations are taken when scheduled and automatically submitted upon expiry.</p>
             </div>
             <div class="card">
-                <div class="card-icon">📊</div>
+                <div class="card-icon" aria-hidden="true"><i data-lucide="bar-chart-3"></i></div>
                 <h3>Real-time Analytics</h3>
                 <p>Comprehensive dashboards for both students and teachers to track scores, submissions, and assessment progress.</p>
             </div>
             <div class="card">
-                <div class="card-icon">🔒</div>
+                <div class="card-icon" aria-hidden="true"><i data-lucide="shield-check"></i></div>
                 <h3>Role-Based Security</h3>
                 <p>Supabase authentication paired with backend role enforcement ensures strict separation between student and teacher workflows.</p>
             </div>
             <div class="card">
-                <div class="card-icon">📚</div>
+                <div class="card-icon" aria-hidden="true"><i data-lucide="book-open"></i></div>
                 <h3>Question Banks</h3>
-                <p>Teachers can build reusable question banks with support for multiple-choice and descriptive viva questions.</p>
+                <p>Teachers can build reusable question banks with support for multiple-choice, written questions, and CSV bulk import.</p>
             </div>
         </div>
     </section>
 
-    <section id="benefits" class="features" style="background-color: var(--white); max-width: 100%; padding-top: 4.5rem;">
+    <section id="benefits" class="features benefits-band">
         <div style="max-width: 1200px; margin: 0 auto;">
             <h2 class="section-title">Designed for Excellence</h2>
             <div class="grid">
-                <div class="card" style="border-top: 4px solid var(--primary);">
-                    <h3 style="color: var(--primary);">👨‍🎓 For Students</h3>
+                <div class="card card-student">
+                    <h3 style="color: var(--primary);"><i data-lucide="graduation-cap" aria-hidden="true"></i> For Students</h3>
                     <ul style="list-style: none; color: var(--text-muted); margin-top: 1rem;">
-                        <li style="margin-bottom: 0.8rem;">✓ Clear visibility of upcoming and open vivas</li>
-                        <li style="margin-bottom: 0.8rem;">✓ Distraction-free exam interface with autosave</li>
-                        <li style="margin-bottom: 0.8rem;">✓ Instant objective grading and detailed review</li>
-                        <li style="margin-bottom: 0.8rem;">✓ Teacher feedback on descriptive answers</li>
+                        <li style="margin-bottom: 0.8rem;">• Clear visibility of upcoming and open vivas</li>
+                        <li style="margin-bottom: 0.8rem;">• Distraction-free exam interface with autosave</li>
+                        <li style="margin-bottom: 0.8rem;">• Instant objective grading and detailed review</li>
+                        <li style="margin-bottom: 0.8rem;">• Teacher feedback on descriptive answers</li>
                     </ul>
                 </div>
-                <div class="card" style="border-top: 4px solid #10B981;">
-                    <h3 style="color: #10B981;">👨‍🏫 For Teachers</h3>
+                <div class="card card-teacher">
+                    <h3 style="color: var(--success);"><i data-lucide="award" aria-hidden="true"></i> For Teachers</h3>
                     <ul style="list-style: none; color: var(--text-muted); margin-top: 1rem;">
-                        <li style="margin-bottom: 0.8rem;">✓ Streamlined viva creation and scheduling</li>
-                        <li style="margin-bottom: 0.8rem;">✓ Automated MCQ grading and manual text review</li>
-                        <li style="margin-bottom: 0.8rem;">✓ Per-viva submission tracking and feedback</li>
-                        <li style="margin-bottom: 0.8rem;">✓ Invite-code protected teacher registration</li>
+                        <li style="margin-bottom: 0.8rem;">• Streamlined viva creation and scheduling</li>
+                        <li style="margin-bottom: 0.8rem;">• Automated MCQ grading and manual text review</li>
+                        <li style="margin-bottom: 0.8rem;">• Per-viva submission tracking and CSV export</li>
+                        <li style="margin-bottom: 0.8rem;">• Invite-code protected teacher registration</li>
                     </ul>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="hero" style="background: var(--primary); color: white; padding: 4rem 5%;">
-        <h2 style="color: white; margin-bottom: 1.5rem; font-size: 2.25rem;">Ready to transform your lab assessments?</h2>
-        <a href="login.html" class="btn btn-outline" style="background: white; color: var(--primary); border: none;">Access VivaX</a>
+    <section class="hero cta-band">
+        <h2>Ready to transform your lab assessments?</h2>
+        <a href="login.html" class="btn btn-outline cta-btn">Access VivaX</a>
     </section>
 
     <footer>

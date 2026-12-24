@@ -259,11 +259,16 @@ function renderScoreTrendChart(attempts) {
     const canvas = document.getElementById('score-trend-chart');
     if (!canvas) return;
 
+    const css = getComputedStyle(document.documentElement);
     const isDark = getTheme() === 'dark';
-    const primaryColor = isDark ? '#818CF8' : '#4F46E5';
+    const primaryColor = css.getPropertyValue('--primary').trim() || 'rgb(79, 70, 229)';
+    const surfaceColor = css.getPropertyValue('--bg-surface').trim() || 'rgb(255, 255, 255)';
+    const tickColor = css.getPropertyValue('--text-muted').trim() || 'rgb(100, 116, 139)';
+    const tooltipBg = css.getPropertyValue('--bg-subtle').trim() || 'rgb(15, 23, 42)';
+    const tooltipTitle = css.getPropertyValue('--text-primary').trim() || 'rgb(15, 23, 42)';
+    const tooltipBody = css.getPropertyValue('--text-secondary').trim() || 'rgb(71, 85, 105)';
     const fillColor = isDark ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.10)';
     const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)';
-    const tickColor = isDark ? '#94A3B8' : '#64748B';
 
     const labels = sorted.map(a => formatShortDate(a.submittedAt));
     const values = sorted.map(a => Number(Number(a.percentage).toFixed(1)));
@@ -284,7 +289,7 @@ function renderScoreTrendChart(attempts) {
                 pointRadius: 4,
                 pointHoverRadius: 6,
                 pointBackgroundColor: primaryColor,
-                pointBorderColor: isDark ? '#111827' : '#FFFFFF',
+                pointBorderColor: surfaceColor,
                 pointBorderWidth: 2
             }]
         },
@@ -295,9 +300,11 @@ function renderScoreTrendChart(attempts) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: isDark ? '#1E293B' : '#0F172A',
-                    titleColor: '#F8FAFC',
-                    bodyColor: '#E2E8F0',
+                    backgroundColor: tooltipBg,
+                    titleColor: tooltipTitle,
+                    bodyColor: tooltipBody,
+                    borderColor: gridColor,
+                    borderWidth: 1,
                     padding: 10,
                     cornerRadius: 8,
                     callbacks: {

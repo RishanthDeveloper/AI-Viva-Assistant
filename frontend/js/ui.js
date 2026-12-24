@@ -1,5 +1,5 @@
 import { APP_NAME } from './supabase.js';
-import { escapeHtml } from './api.js';
+import { apiRequest, escapeHtml } from './api.js';
 import { logout } from './auth.js';
 
 const FRONTEND_ROOT = new URL('../', import.meta.url).href;
@@ -241,18 +241,58 @@ export function initAppShell(role, activeKey, profile, pageTitleOverride = null)
         }
     });
 
-    if (!isTeacher) {
-        initAiHelpWidget();
-    }
+    initAiHelpWidget(role, activeKey, profile);
 
     refreshIcons();
 }
 
-export function initAiHelpWidget() {
+function renderSafeMarkdown(rawText) {
+    let html = escapeHtml(rawText || '');
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\n/g, '<br>');
+    return html;
+}
+
+export function initAiHelpWidget(role = 'STUDENT', activeKey = 'dashboard', profile = null) {
     if (document.getElementById('vivax-ai-fab')) return;
 
-    const vivasHref = new URL('student/vivas.html', FRONTEND_ROOT).href;
-    const resultsHref = new URL('student/results.html', FRONTEND_ROOT).href;
+    const isTeacher = role === 'TEACHER';
+    const userKey = profile?.id ? String(profile.id) : role;
+    const storageKey = `vivax_ai_chat_${userKey}`;
+
+    const quickChips = isTeacher
+        ? [
+            'How do I publish a viva?',
+            "Why can't students see my viva?",
+            'How do I grade answers?'
+        ]
+        : [
+            'How do I start a viva?',
+            'How is my score calculated?'
+        ];
+
+    const loadHistory = () => {
+        try {
+            const raw = sessionStorage.getItem(storageKey);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.slice(-20) : [];
+        } catch (_) {
+            return [];
+        }
+    };
+
+    const saveHistory = (items) => {
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify(items.slice(-20)));
+        } catch (_) {
+            /* ignore storage quota */
+        }
+    };
+
+    let history = loadHistory();
+    let isSending = false;
+    let lastFailedMessage = '';
 
     const fab = document.createElement('button');
     fab.type = 'button';
@@ -267,71 +307,275 @@ export function initAiHelpWidget() {
     panel.id = 'vivax-ai-panel';
     panel.className = 'ai-panel';
     panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-label', 'VivaX AI Help');
     panel.innerHTML = `
         <div class="ai-panel-header">
             <span class="ai-panel-title">
                 <i data-lucide="sparkles" aria-hidden="true"></i>
-                <span>VivaX Study Help</span>
+                <span>VivaX AI Help</span>
             </span>
-            <button type="button" class="icon-btn" id="vivax-ai-close" aria-label="Close AI Help" style="width:32px;height:32px;">
-                <i data-lucide="x" aria-hidden="true"></i>
+            <div class="actions-row" style="gap: 4px;">
+                <button type="button" class="icon-btn" id="vivax-ai-clear" title="Clear chat" aria-label="Clear chat" style="width:32px;height:32px;">
+                    <i data-lucide="trash-2" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="icon-btn" id="vivax-ai-close" aria-label="Close AI Help" style="width:32px;height:32px;">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+        <div class="ai-chat-messages" id="vivax-ai-messages" aria-live="polite"></div>
+        <div class="ai-chips" id="vivax-ai-chips">
+            ${quickChips.map(q => `<button type="button" class="ai-chip-btn">${escapeHtml(q)}</button>`).join('')}
+        </div>
+        <form class="ai-chat-form" id="vivax-ai-form">
+            <textarea id="vivax-ai-input" class="ai-chat-input" rows="1" maxlength="1000"
+                      placeholder="Ask about VivaX…" aria-label="Ask AI Help"></textarea>
+            <button type="submit" id="vivax-ai-send" class="btn btn-primary btn-sm" aria-label="Send message" style="min-height:40px;">
+                <i data-lucide="send" aria-hidden="true"></i>
             </button>
-        </div>
-        <div class="ai-panel-body">
-            <p>Quick tips to help you prepare and complete your lab viva smoothly:</p>
-            <div class="ai-tip-card">
-                <strong>Before starting</strong>
-                Check the viva window, duration, and instructions in Test List. Make sure you have a stable connection.
-            </div>
-            <div class="ai-tip-card">
-                <strong>During the exam</strong>
-                MCQ answers save immediately and written answers autosave every 15 seconds. The timer submits automatically when time ends.
-            </div>
-            <div class="ai-tip-card">
-                <strong>After submission</strong>
-                MCQ scores appear right away in Test Reports. Written answers are updated once your teacher grades them.
-            </div>
-            <div class="ai-panel-actions">
-                <a href="${vivasHref}" class="btn btn-primary btn-sm">
-                    <i data-lucide="clipboard-list" aria-hidden="true"></i>
-                    <span>Browse Available Vivas</span>
-                </a>
-                <a href="${resultsHref}" class="btn btn-secondary btn-sm">
-                    <i data-lucide="file-bar-chart-2" aria-hidden="true"></i>
-                    <span>Review Past Reports</span>
-                </a>
-            </div>
-        </div>
+        </form>
     `;
 
     document.body.appendChild(panel);
     document.body.appendChild(fab);
 
-    const closeBtn = document.getElementById('vivax-ai-close');
+    const messagesEl = panel.querySelector('#vivax-ai-messages');
+    const inputEl = panel.querySelector('#vivax-ai-input');
+    const sendBtn = panel.querySelector('#vivax-ai-send');
+    const clearBtn = panel.querySelector('#vivax-ai-clear');
+    const closeBtn = panel.querySelector('#vivax-ai-close');
+    const formEl = panel.querySelector('#vivax-ai-form');
+
+    const renderMessages = (errorText = '') => {
+        if (!history.length && !isSending && !errorText) {
+            const intro = isTeacher
+                ? 'Ask me anything about managing subjects, questions, CSV import, publishing vivas, or grading.'
+                : 'Ask me anything about starting a viva, autosave, timers, or viewing your test reports.';
+            messagesEl.innerHTML = `<div class="ai-msg ai-msg-assistant">${escapeHtml(intro)}</div>`;
+        } else {
+            messagesEl.innerHTML = history.map(m => {
+                const cls = m.role === 'user' ? 'ai-msg-user' : 'ai-msg-assistant';
+                const content = m.role === 'user' ? escapeHtml(m.content) : renderSafeMarkdown(m.content);
+                return `<div class="ai-msg ${cls}">${content}</div>`;
+            }).join('');
+        }
+
+        if (isSending) {
+            messagesEl.innerHTML += `
+                <div class="ai-msg ai-msg-assistant" aria-label="AI is typing">
+                    <span class="ai-typing-dots"><span></span><span></span><span></span></span>
+                </div>
+            `;
+        }
+
+        if (errorText) {
+            messagesEl.innerHTML += `
+                <div class="ai-msg ai-msg-error">
+                    <div>${escapeHtml(errorText)}</div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="vivax-ai-retry" style="margin-top:8px;">
+                        <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                        <span>Retry</span>
+                    </button>
+                </div>
+            `;
+            messagesEl.querySelector('#vivax-ai-retry')?.addEventListener('click', () => {
+                if (lastFailedMessage) {
+                    sendQuestion(lastFailedMessage, true);
+                }
+            });
+        }
+
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        refreshIcons();
+    };
+
+    const sendQuestion = async (rawText, isRetry = false) => {
+        const message = String(rawText || '').trim();
+        if (!message || isSending) return;
+
+        if (!isRetry) {
+            history.push({ role: 'user', content: message });
+            saveHistory(history);
+            inputEl.value = '';
+        }
+
+        lastFailedMessage = message;
+        isSending = true;
+        sendBtn.disabled = true;
+        renderMessages();
+
+        const historyTurns = history.slice(0, -1).slice(-10);
+        const res = await apiRequest('/ai/help', 'POST', {
+            message,
+            history: historyTurns,
+            page: `${role.toLowerCase()}:${activeKey}`
+        }, { redirectOn401: true });
+
+        isSending = false;
+        sendBtn.disabled = false;
+
+        if (res.success && res.data?.reply) {
+            lastFailedMessage = '';
+            history.push({ role: 'assistant', content: res.data.reply });
+            saveHistory(history);
+            renderMessages();
+        } else {
+            renderMessages(res.message || 'Unable to get a response right now.');
+        }
+    };
+
     const togglePanel = (forceOpen) => {
         const next = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('open');
         panel.classList.toggle('open', next);
         fab.setAttribute('aria-expanded', next ? 'true' : 'false');
+        if (next) {
+            renderMessages();
+            setTimeout(() => inputEl.focus(), 50);
+        }
     };
 
     fab.addEventListener('click', (e) => {
         e.stopPropagation();
         togglePanel();
     });
-    closeBtn?.addEventListener('click', () => togglePanel(false));
+    closeBtn?.addEventListener('click', () => {
+        togglePanel(false);
+        fab.focus();
+    });
+    clearBtn?.addEventListener('click', () => {
+        history = [];
+        lastFailedMessage = '';
+        saveHistory(history);
+        renderMessages();
+        inputEl.focus();
+    });
+
+    panel.querySelectorAll('.ai-chip-btn').forEach(chip => {
+        chip.addEventListener('click', () => sendQuestion(chip.textContent));
+    });
+
+    formEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendQuestion(inputEl.value);
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendQuestion(inputEl.value);
+        }
+    });
+
+    // Focus trap inside AI panel when open
+    panel.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            togglePanel(false);
+            fab.focus();
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusables = Array.from(panel.querySelectorAll('button:not(:disabled), textarea:not(:disabled), a[href]'));
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
 
     document.addEventListener('click', (e) => {
         if (panel.classList.contains('open') && !panel.contains(e.target) && !fab.contains(e.target)) {
             togglePanel(false);
         }
     });
+}
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && panel.classList.contains('open')) {
-            togglePanel(false);
-            fab.focus();
-        }
+export function showConfirmDialog({
+    title = 'Confirm action',
+    message = 'Are you sure you want to continue?',
+    confirmLabel = 'Confirm',
+    cancelLabel = 'Cancel',
+    variant = 'danger'
+} = {}) {
+    return new Promise((resolve) => {
+        const prevFocus = document.activeElement;
+        const backdrop = document.createElement('div');
+        backdrop.className = 'modal-backdrop open';
+        backdrop.setAttribute('role', 'dialog');
+        backdrop.setAttribute('aria-modal', 'true');
+        backdrop.setAttribute('aria-labelledby', 'vivax-confirm-title');
+
+        const btnClass = variant === 'danger' ? 'btn-danger' : 'btn-primary';
+        backdrop.innerHTML = `
+            <div class="modal-card" style="max-width: 440px;">
+                <div class="modal-header">
+                    <div class="actions-row" style="gap: 12px;">
+                        <span class="confirm-icon-chip" aria-hidden="true">
+                            <i data-lucide="alert-triangle"></i>
+                        </span>
+                        <h3 id="vivax-confirm-title">${escapeHtml(title)}</h3>
+                    </div>
+                    <button type="button" class="icon-btn" id="vivax-confirm-close" aria-label="Close dialog" style="width:34px;height:34px;">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: var(--text-sm);">${escapeHtml(message)}</p>
+                <div class="actions-row" style="justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" id="vivax-confirm-cancel">${escapeHtml(cancelLabel)}</button>
+                    <button type="button" class="btn ${btnClass}" id="vivax-confirm-ok">${escapeHtml(confirmLabel)}</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(backdrop);
+        refreshIcons();
+
+        const cancelBtn = backdrop.querySelector('#vivax-confirm-cancel');
+        const okBtn = backdrop.querySelector('#vivax-confirm-ok');
+        const closeBtn = backdrop.querySelector('#vivax-confirm-close');
+        const focusables = [closeBtn, cancelBtn, okBtn].filter(Boolean);
+
+        const cleanup = (result) => {
+            document.removeEventListener('keydown', onKeyDown);
+            backdrop.remove();
+            if (prevFocus && typeof prevFocus.focus === 'function') {
+                prevFocus.focus();
+            }
+            resolve(result);
+        };
+
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                cleanup(false);
+            } else if (e.key === 'Tab' && focusables.length > 0) {
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        };
+
+        document.addEventListener('keydown', onKeyDown);
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) cleanup(false);
+        });
+        closeBtn?.addEventListener('click', () => cleanup(false));
+        cancelBtn?.addEventListener('click', () => cleanup(false));
+        okBtn?.addEventListener('click', () => cleanup(true));
+
+        cancelBtn?.focus();
     });
 }
 
@@ -360,6 +604,25 @@ export function showToast(type, message) {
         toast.classList.add('toast-hide');
         setTimeout(() => toast.remove(), 300);
     }, 3600);
+}
+
+export function renderPaginationBar(container, pagination, onPageChange) {
+    if (!container || !pagination || pagination.totalPages <= 1) return;
+    const bar = document.createElement('div');
+    bar.className = 'pagination-bar';
+    bar.innerHTML = `
+        <span>Page ${pagination.page + 1} of ${pagination.totalPages} (${pagination.totalItems} total)</span>
+        <div class="actions-row">
+            <button type="button" class="btn btn-secondary btn-sm" data-page="${pagination.page - 1}" ${pagination.hasPrevious ? '' : 'disabled'}>Previous</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-page="${pagination.page + 1}" ${pagination.hasNext ? '' : 'disabled'}>Next</button>
+        </div>
+    `;
+    bar.querySelectorAll('button[data-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (!btn.disabled) onPageChange(Number(btn.dataset.page));
+        });
+    });
+    container.appendChild(bar);
 }
 
 export function showInlineAlert(el, type, message) {

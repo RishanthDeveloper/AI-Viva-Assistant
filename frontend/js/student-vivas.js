@@ -5,9 +5,12 @@ import {
     formatDateTime,
     initAppShell,
     refreshIcons,
+    renderPaginationBar,
     showInlineAlert,
     showToast
 } from './ui.js';
+
+let currentPage = 0;
 
 const STATUS_BADGE = {
     OPEN: 'badge-success',
@@ -40,7 +43,7 @@ async function loadVivas(showRefreshToast = false) {
         </div>
     `;
 
-    const res = await apiRequest('/student/vivas');
+    const res = await apiRequest(`/student/vivas?page=${currentPage}&size=20`);
     if (!res.success) {
         container.innerHTML = `
             <div class="error-card" role="alert" style="margin-bottom:0;">
@@ -141,6 +144,10 @@ async function loadVivas(showRefreshToast = false) {
         </div>
     `;
     refreshIcons();
+    renderPaginationBar(container, res.pagination, (nextPage) => {
+        currentPage = nextPage;
+        loadVivas(false);
+    });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

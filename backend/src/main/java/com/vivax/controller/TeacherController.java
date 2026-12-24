@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -50,9 +51,13 @@ public class TeacherController {
 
     @GetMapping("/questions")
     public ResponseEntity<ApiResponse> getQuestions(Authentication authentication,
-                                                    @RequestParam(required = false) Long subjectId) {
+                                                    @RequestParam(required = false) Long subjectId,
+                                                    @RequestParam(defaultValue = "0") int page,
+                                                    @RequestParam(defaultValue = "20") int size) {
         Profile teacher = domainHelper.requireProfile(authentication);
-        return ResponseEntity.ok(new ApiResponse(true, "Questions fetched", teacherService.getQuestions(teacher, subjectId)));
+        List<QuestionResponse> all = teacherService.getQuestions(teacher, subjectId);
+        VivaDomainHelper.PagedSlice<QuestionResponse> slice = VivaDomainHelper.paginate(all, page, size);
+        return ResponseEntity.ok(new ApiResponse(true, "Questions fetched", slice.items(), slice.meta()));
     }
 
     @PostMapping("/questions")
@@ -80,9 +85,13 @@ public class TeacherController {
     }
 
     @GetMapping("/vivas")
-    public ResponseEntity<ApiResponse> getVivas(Authentication authentication) {
+    public ResponseEntity<ApiResponse> getVivas(Authentication authentication,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "20") int size) {
         Profile teacher = domainHelper.requireProfile(authentication);
-        return ResponseEntity.ok(new ApiResponse(true, "Vivas fetched", teacherService.getVivas(teacher)));
+        List<Map<String, Object>> all = teacherService.getVivas(teacher);
+        VivaDomainHelper.PagedSlice<Map<String, Object>> slice = VivaDomainHelper.paginate(all, page, size);
+        return ResponseEntity.ok(new ApiResponse(true, "Vivas fetched", slice.items(), slice.meta()));
     }
 
     @GetMapping("/vivas/{id}")
@@ -129,9 +138,17 @@ public class TeacherController {
     }
 
     @GetMapping("/vivas/{id}/results")
-    public ResponseEntity<ApiResponse> getVivaResults(Authentication authentication, @PathVariable Long id) {
+    public ResponseEntity<ApiResponse> getVivaResults(Authentication authentication,
+                                                      @PathVariable Long id,
+                                                      @RequestParam(defaultValue = "0") int page,
+                                                      @RequestParam(defaultValue = "20") int size) {
         Profile teacher = domainHelper.requireProfile(authentication);
-        return ResponseEntity.ok(new ApiResponse(true, "Viva results fetched", teacherService.getVivaResults(teacher, id)));
+        Map<String, Object> result = teacherService.getVivaResults(teacher, id);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> allAttempts = (List<Map<String, Object>>) result.get("attempts");
+        VivaDomainHelper.PagedSlice<Map<String, Object>> slice = VivaDomainHelper.paginate(allAttempts, page, size);
+        result.put("attempts", slice.items());
+        return ResponseEntity.ok(new ApiResponse(true, "Viva results fetched", result, slice.meta()));
     }
 
     @GetMapping("/attempts/{attemptId}")

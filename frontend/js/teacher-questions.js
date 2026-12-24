@@ -1,9 +1,10 @@
 import { apiRequest, escapeHtml } from './api.js';
 import { requireRole } from './auth.js';
-import { clearInlineAlert, initAppShell, showInlineAlert, showToast } from './ui.js';
+import { clearInlineAlert, initAppShell, refreshIcons, renderPaginationBar, showConfirmDialog, showInlineAlert, showToast } from './ui.js';
 
 let subjects = [];
 let questions = [];
+let currentPage = 0;
 
 function toggleTypeFields() {
     const type = document.getElementById('q-type').value;
@@ -66,7 +67,9 @@ async function loadQuestions() {
     container.innerHTML = '<div class="loading-state">Loading questions…</div>';
 
     const subjectId = document.getElementById('filter-subject').value;
-    const endpoint = subjectId ? `/teacher/questions?subjectId=${encodeURIComponent(subjectId)}` : '/teacher/questions';
+    const endpoint = subjectId
+        ? `/teacher/questions?subjectId=${encodeURIComponent(subjectId)}&page=${currentPage}&size=20`
+        : `/teacher/questions?page=${currentPage}&size=20`;
     const res = await apiRequest(endpoint);
 
     if (!res.success) {
@@ -127,7 +130,12 @@ async function loadQuestions() {
 
     container.querySelectorAll('.delete-q-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!window.confirm('Delete this question?')) return;
+            const confirmed = await showConfirmDialog({
+                title: 'Delete Question',
+                message: 'Delete this question? This action cannot be undone.',
+                confirmLabel: 'Delete Question'
+            });
+            if (!confirmed) return;
             const resDel = await apiRequest(`/teacher/questions/${btn.dataset.id}`, 'DELETE');
             if (resDel.success) {
                 showToast('success', 'Question deleted');
@@ -136,6 +144,11 @@ async function loadQuestions() {
                 showInlineAlert(alertEl, 'error', resDel.message || 'Could not delete question.');
             }
         });
+    });
+
+    renderPaginationBar(container, res.pagination, (nextPage) => {
+        currentPage = nextPage;
+        loadQuestions();
     });
 }
 
@@ -289,7 +302,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadSubjects();
     await loadQuestions();
 
-    document.getElementById('filter-subject').addEventListener('change', loadQuestions);
+    document.getElementById('filter-subject').addEventListener('change', () => {
+        currentPage = 0;
+        loadQuestions();
+    });
     document.getElementById('new-question-btn').addEventListener('click', () => openModal(null));
     document.getElementById('close-question-modal').addEventListener('click', closeModal);
     document.getElementById('cancel-question-btn').addEventListener('click', closeModal);

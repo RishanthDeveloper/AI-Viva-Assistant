@@ -37,4 +37,9 @@ public class VivaRequest {
     private String instructions;
 
     private List<Long> questionIds;
+
+    @AssertTrue(message = "End time must be after start time")
+    public boolean isValidWindow() {
+        return startTime == null || endTime == null || endTime.isAfter(startTime);
+    }
 }

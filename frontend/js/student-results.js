@@ -1,6 +1,8 @@
 import { apiRequest, escapeHtml } from './api.js';
 import { requireRole } from './auth.js';
-import { formatDateTime, initAppShell, refreshIcons, showInlineAlert } from './ui.js';
+import { formatDateTime, initAppShell, refreshIcons, renderPaginationBar, showInlineAlert } from './ui.js';
+
+let currentPage = 0;
 
 function statusBadgeClass(status) {
     const upper = String(status || '').toUpperCase();
@@ -26,7 +28,7 @@ async function loadResultList() {
     listPanel.hidden = false;
     detailPanel.hidden = true;
 
-    const res = await apiRequest('/student/results');
+    const res = await apiRequest(`/student/results?page=${currentPage}&size=20`);
     if (!res.success) {
         container.innerHTML = `
             <div class="error-card" role="alert" style="margin-bottom:0;">
@@ -105,6 +107,10 @@ async function loadResultList() {
         </div>
     `;
     refreshIcons();
+    renderPaginationBar(container, res.pagination, (nextPage) => {
+        currentPage = nextPage;
+        loadResultList();
+    });
 }
 
 async function loadResultDetail(attemptId) {
@@ -164,6 +170,10 @@ async function loadResultDetail(attemptId) {
         `).join('')}
     `;
     refreshIcons();
+    renderPaginationBar(container, res.pagination, (nextPage) => {
+        currentPage = nextPage;
+        loadResultList();
+    });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

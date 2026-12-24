@@ -5,6 +5,8 @@ import {
     formatDateTime,
     fromDatetimeLocalValue,
     initAppShell,
+    renderPaginationBar,
+    showConfirmDialog,
     showInlineAlert,
     showToast,
     toDatetimeLocalValue
@@ -14,6 +16,7 @@ let subjects = [];
 let allQuestions = [];
 let vivas = [];
 let questionsEditable = true;
+let currentPage = 0;
 
 const STATUS_BADGE = {
     DRAFT: 'badge-warning',
@@ -78,7 +81,12 @@ function renderSubjectsList() {
 
     container.querySelectorAll('.delete-subject-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!window.confirm('Delete this subject?')) return;
+            const confirmed = await showConfirmDialog({
+                title: 'Delete Subject',
+                message: 'Delete this subject? Subjects already used by questions or vivas cannot be deleted.',
+                confirmLabel: 'Delete Subject'
+            });
+            if (!confirmed) return;
             const alertEl = document.getElementById('subjects-alert');
             clearInlineAlert(alertEl);
             const res = await apiRequest(`/teacher/subjects/${btn.dataset.id}`, 'DELETE');
@@ -181,7 +189,7 @@ async function loadVivas() {
     clearInlineAlert(alertEl);
     container.innerHTML = '<div class="loading-state">Loading vivas…</div>';
 
-    const res = await apiRequest('/teacher/vivas');
+    const res = await apiRequest(`/teacher/vivas?page=${currentPage}&size=20`);
     if (!res.success) {
         showInlineAlert(alertEl, 'error', res.message || 'Could not load vivas.');
         container.innerHTML = '';
@@ -254,7 +262,12 @@ async function loadVivas() {
 
     container.querySelectorAll('.cancel-v-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!window.confirm('Cancel this viva? Students will no longer be able to start it.')) return;
+            const confirmed = await showConfirmDialog({
+                title: 'Cancel Viva',
+                message: 'Cancel this viva? Students will no longer be able to start it.',
+                confirmLabel: 'Cancel Viva'
+            });
+            if (!confirmed) return;
             const resCancel = await apiRequest(`/teacher/vivas/${btn.dataset.id}/cancel`, 'POST');
             if (resCancel.success) {
                 showToast('success', 'Viva cancelled');
@@ -263,6 +276,11 @@ async function loadVivas() {
                 showInlineAlert(alertEl, 'error', resCancel.message || 'Could not cancel viva.');
             }
         });
+    });
+
+    renderPaginationBar(container, res.pagination, (nextPage) => {
+        currentPage = nextPage;
+        loadVivas();
     });
 }
 

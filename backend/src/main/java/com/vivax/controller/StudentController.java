@@ -11,6 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/student")
 public class StudentController {
@@ -30,9 +33,13 @@ public class StudentController {
     }
 
     @GetMapping("/vivas")
-    public ResponseEntity<ApiResponse> getVivas(Authentication authentication) {
+    public ResponseEntity<ApiResponse> getVivas(Authentication authentication,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "20") int size) {
         Profile student = domainHelper.requireProfile(authentication);
-        return ResponseEntity.ok(new ApiResponse(true, "Vivas fetched", studentService.getPublishedVivas(student)));
+        List<Map<String, Object>> all = studentService.getPublishedVivas(student);
+        VivaDomainHelper.PagedSlice<Map<String, Object>> slice = VivaDomainHelper.paginate(all, page, size);
+        return ResponseEntity.ok(new ApiResponse(true, "Vivas fetched", slice.items(), slice.meta()));
     }
 
     @PostMapping("/vivas/{id}/start")
@@ -59,9 +66,13 @@ public class StudentController {
     }
 
     @GetMapping("/results")
-    public ResponseEntity<ApiResponse> getResults(Authentication authentication) {
+    public ResponseEntity<ApiResponse> getResults(Authentication authentication,
+                                                  @RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "20") int size) {
         Profile student = domainHelper.requireProfile(authentication);
-        return ResponseEntity.ok(new ApiResponse(true, "Results fetched", studentService.getResults(student)));
+        List<Map<String, Object>> all = studentService.getResults(student);
+        VivaDomainHelper.PagedSlice<Map<String, Object>> slice = VivaDomainHelper.paginate(all, page, size);
+        return ResponseEntity.ok(new ApiResponse(true, "Results fetched", slice.items(), slice.meta()));
     }
 
     @GetMapping("/results/{attemptId}")

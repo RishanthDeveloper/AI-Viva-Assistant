@@ -12,9 +12,13 @@ services:
       - key: SUPABASE_URL
         sync: false
       - key: CORS_ORIGINS
-        value: https://rishanthdeveloper.github.io
+        value: https://ai-viva-assistant.vercel.app,https://rishanthdeveloper.github.io
       - key: CORS_ORIGIN_PATTERNS
-        value: http://localhost:*,http://127.0.0.1:*
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.0-flash
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
