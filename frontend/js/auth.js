@@ -142,19 +142,42 @@ export async function signUp(payload) {
     };
 }
 
-export async function login(email, password) {
+function withTimeout(promise, ms, errorMessage) {
+    let timer;
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(errorMessage)), ms);
+        })
+    ]).finally(() => clearTimeout(timer));
+}
+
+export async function login(email, password, onProgress = null) {
     if (!isSupabaseConfigured() || !supabase) {
         return { success: false, errorType: 'config', message: unconfiguredMessage() };
     }
 
+    onProgress?.('Verifying credentials…');
+
     let authResult;
     try {
-        authResult = await supabase.auth.signInWithPassword({
-            email: email.trim(),
-            password
-        });
+        authResult = await withTimeout(
+            supabase.auth.signInWithPassword({
+                email: email.trim(),
+                password
+            }),
+            20000,
+            'AUTH_TIMEOUT'
+        );
     } catch (err) {
         console.error('Supabase sign-in error:', err);
+        if (err?.message === 'AUTH_TIMEOUT') {
+            return {
+                success: false,
+                errorType: 'timeout',
+                message: 'Authentication service timed out. Check your internet connection and try again.'
+            };
+        }
         return {
             success: false,
             errorType: 'network',
@@ -176,6 +199,7 @@ export async function login(email, password) {
     }
 
     saveStoredToken(data.session.access_token);
+    onProgress?.('Loading your profile…');
 
     const me = await apiRequest('/me', 'GET', null, { redirectOn401: false });
     if (!me.success || !me.data) {

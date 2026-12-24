@@ -102,13 +102,29 @@ form.addEventListener('submit', async (e) => {
     setLoading(true);
     showInlineAlert(statusEl, 'info', 'Signing in…');
 
+    const slowServerTimer = setTimeout(() => {
+        if (isSubmitting) {
+            showInlineAlert(
+                statusEl,
+                'info',
+                'Waking up the backend server on Render… the first request can take 45–60 seconds. Please wait.'
+            );
+        }
+    }, 6000);
+
     try {
-        const result = await login(email, password);
+        const result = await login(email, password, (stage) => {
+            if (isSubmitting) {
+                showInlineAlert(statusEl, 'info', stage);
+            }
+        });
+        clearTimeout(slowServerTimer);
         if (!result.success) {
             showInlineAlert(statusEl, 'error', result.message || 'Sign in failed. Please try again.');
             setLoading(false);
         }
     } catch (err) {
+        clearTimeout(slowServerTimer);
         console.error('Unexpected login error:', err);
         showInlineAlert(statusEl, 'error', 'An unexpected error occurred while signing in. Please try again.');
         setLoading(false);
